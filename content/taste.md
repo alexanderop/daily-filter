@@ -38,6 +38,9 @@ all day.
   the browser
 - Making things with AI as a creator: explainer videos, voice, image and
   sprite generation, presentation tooling
+- Building games with AI: playable prototypes, one mechanic at a time, repeatable
+  browser or engine playtests, and practical sprite and audio workflows. Prefer
+  write-ups with a playable demo, source code, or a reproducible example.
 - Long-form essays on how AI changes the developer job, when they argue from
   evidence rather than vibes
 - Conference talks: Effect Days, ViteConf, Vue.js Amsterdam, AI Engineer;
@@ -54,7 +57,7 @@ all day.
 - React-only or Next.js-only news (unless the idea transfers to Vue)
 - Funding rounds, acquisitions, layoffs and "top 10 tools" lists
 - Model launches without benchmarks, code or a way to try them
-- Crypto, gaming news and celebrity tech drama
+- Crypto, general gaming news and celebrity tech drama
 - Opinion threads with no primary source
 - Anything already shown in an earlier edition
 

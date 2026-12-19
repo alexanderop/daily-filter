@@ -39,7 +39,7 @@ const profile = profileLinks(links);
 
   {bio && <p class="bio">{bio}</p>}
 
-  <p class="now"><b>Now</b> {now || "Nothing collected yet."}</p>
+  {(now || !latest) && <p class="now"><b>Now</b> {now || "Nothing collected yet."}</p>}
 
   {latest && (
     <p class="latest">

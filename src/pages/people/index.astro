@@ -12,6 +12,13 @@ const site = await loadSite();
 const today = site.editions[0]?.date ?? new Date().toISOString().slice(0, 10);
 const itemsBy = (person: string) => [...site.items.values()].filter(item => item.data.person === person).map(item => item.id);
 const activeThisWeek = site.people.filter(person => activeness(person.data.activity, today).recent);
+const firstNames = activeThisWeek.map(person => person.data.name.split(" ")[0]);
+/** First name, plus the last initial when two people share it (Kent D., Kent B.). */
+const shortName = (name: string) => {
+  const [first, ...rest] = name.split(" ");
+  const shared = firstNames.filter(other => other === first).length > 1;
+  return shared && rest.length ? `${first} ${rest.at(-1)?.[0]}.` : first;
+};
 ---
 
 <Layout title="People">
@@ -26,7 +33,7 @@ const activeThisWeek = site.people.filter(person => activeness(person.data.activ
           <li>
             <a href={withBase(`/people/${person.id}/`)}>
               <Avatar name={person.data.name} src={avatarFor(person.id)} size={52} />
-              <span>{person.data.name.split(" ")[0]}</span>
+              <span>{shortName(person.data.name)}</span>
             </a>
           </li>
         ))}

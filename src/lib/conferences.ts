@@ -11,9 +11,10 @@ export interface ConferenceGroups<T> {
   past: T[];
 }
 
+const lastDay = (c: Conference) => c.end ?? c.start ?? "";
+
 /** Splits conferences relative to `today` (YYYY-MM-DD). */
 export function groupConferences<T extends { data: Conference }>(list: T[], today: string): ConferenceGroups<T> {
-  const lastDay = (c: Conference) => c.end ?? c.start ?? "";
   const byStart = (a: T, b: T) => (a.data.start ?? "").localeCompare(b.data.start ?? "") || a.data.name.localeCompare(b.data.name);
   return {
     cfpOpen: list

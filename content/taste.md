@@ -18,6 +18,9 @@ all day.
 
 - Coding agents in practice: Claude Code, Codex, subagents, hooks, skills,
   MCP, context engineering, memory, compaction, multi-agent orchestration
+- T3 Code releases that change how I work with agents. Prioritize stable
+  releases. Group noteworthy nightly changes into one labeled Following
+  update and skip changes already covered in a stable release.
 - Agent harness design and the "software factory": how teams of 2–4 people
   plus agents ship, spec-driven development, AFK coding, verification loops
 - Evals and quality for AI output, with real numbers and cheap setups

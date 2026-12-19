@@ -52,9 +52,12 @@ Use real URLs, original wording and as many picks as earn a place.
 }
 ```
 
+- Open new newsletter issues such as JavaScript Weekly and Tech Talks Weekly.
+  Skip sponsors and classifieds. Follow promising links to the original article,
+  release or video. Use its direct URL and include the newsletter’s `follow.ref`
+  in `topics` so the pick appears on the newsletter’s source page.
 - Open each pick. Skip inaccessible pages. If you used only an abstract,
-  README, show notes or chapters, say so. Link the original work, including
-  the actual talk when a newsletter points to one. Merge reposts.
+  README, show notes or chapters, say so. Link the original work. Merge reposts.
 - Pick up to ten, including at least two outside AI and at most three talks,
   videos or podcasts. Rank within sections. Articles default to `Worth a skim`.
   Use `Must read` for up to three, or `Not about AI` for a separate section.

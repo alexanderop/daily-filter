@@ -96,7 +96,8 @@ function feedJob(feed: Feed, name: string, since: Date): Job {
     return {
       label: `${name} (RSS)`,
       run: async () =>
-        parseFeed(await getText(feed.url)).map(entry => ({ ...entry, source: `${name} (RSS)` })),
+        parseFeed(await getText(feed.url), feed.excludeTitlePrefixes)
+          .map(entry => ({ ...entry, source: `${name} (RSS)` })),
     };
   if (feed.kind === "bluesky")
     return {

@@ -82,13 +82,19 @@ export interface FeedEntry {
   thumbnail?: string;
 }
 
-export function parseFeed(xml: string): FeedEntry[] {
+function feedEntryUrl(block: string) {
+  const rssLink = tag(block, ["link"]);
+  const url = decodeEntities(rssLink && /^https?:/.test(rssLink) ? rssLink : (atomLink(block) ?? ""));
+  return /^https?:\/\//i.test(url) && URL.canParse(url) ? url : undefined;
+}
+
+export function parseFeed(xml: string, excludeTitlePrefixes: readonly string[] = []): FeedEntry[] {
   const blocks = [...xml.matchAll(/<(item|entry)\b[\s\S]*?<\/\1>/gi)].map(match => match[0]);
   return blocks.flatMap(block => {
     const title = plainText(tag(block, ["title"]) ?? "", 300);
-    const rssLink = tag(block, ["link"]);
-    const url = decodeEntities(rssLink && /^https?:/.test(rssLink) ? rssLink : (atomLink(block) ?? ""));
-    if (!title || !/^https?:\/\//i.test(url) || !URL.canParse(url)) return [];
+    if (excludeTitlePrefixes.some(prefix => title.startsWith(prefix))) return [];
+    const url = feedEntryUrl(block);
+    if (!title || !url) return [];
     const summary = tag(block, ["description", "summary", "content", "media:description"]);
     return [
       {

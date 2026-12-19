@@ -21,7 +21,11 @@ export const isoDate = z.preprocess(
 
 export const feedSchema = z.discriminatedUnion("kind", [
   /** RSS or Atom: blogs, GitHub releases (…/releases.atom), YouTube channels. */
-  z.object({ kind: z.literal("rss"), url: z.url() }),
+  z.object({
+    kind: z.literal("rss"),
+    url: z.url(),
+    excludeTitlePrefixes: z.array(z.string().trim().min(1)).optional(),
+  }),
   z.object({ kind: z.literal("bluesky"), handle: z.string().min(1) }),
   z.object({ kind: z.literal("reddit"), subreddit: z.string().regex(/^\w+$/) }),
   /** Hacker News stories matching a phrase, e.g. a person's name. */

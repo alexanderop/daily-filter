@@ -28,6 +28,15 @@ describe("parseFeed", () => {
     ]);
   });
 
+  it("skips automated build tags only for feeds that exclude them", () => {
+    const titles = ["T3 Code v0.1.17", "mobile-android-build/2.6.2/abc", "T3 Code Nightly 0.1.18"];
+    const feed = `<feed>${titles.map((title, i) =>
+      `<entry><title>${title}</title><link rel="alternate" href="https://example.org/releases/${i}"/></entry>`
+    ).join("")}</feed>`;
+    expect(parseFeed(feed, ["mobile-android-build/"]).map(entry => entry.title)).toEqual([titles[0], titles[2]]);
+    expect(parseFeed(feed).map(entry => entry.title)).toEqual(titles);
+  });
+
   it("reads Atom entries and their alternate link", () => {
     expect(parseFeed(ATOM)).toMatchObject([
       { title: "v3.6.0-rc.20", url: "https://github.com/vuejs/core/releases/tag/v3.6.0-rc.20", snippet: "See CHANGELOG" },

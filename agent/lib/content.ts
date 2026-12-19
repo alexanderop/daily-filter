@@ -1,6 +1,6 @@
-import { readFile, readdir } from "node:fs/promises";
+import { readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { parse as parseYaml } from "yaml";
+import { parse as parseYaml, parseDocument } from "yaml";
 import type { z } from "zod";
 import { tryCatch, tryCatchSync } from "@utils/tryCatch";
 
@@ -52,4 +52,17 @@ export async function loadDir<T>(dir: string, schema: z.ZodType<T>): Promise<Loa
     entries.push({ id, data: parsed.data, body: parts.body });
   }
   return { entries, problems };
+}
+
+/**
+Changes one field in a content file's frontmatter and keeps the rest of the
+file, including its formatting, as it was.
+*/
+export async function setFrontmatterField(dir: string, id: string, key: string, value: unknown): Promise<void> {
+  const path = join(CONTENT_DIR, dir, `${id}.md`);
+  const parts = splitFrontmatter(await readFile(path, "utf8"));
+  if (!parts) throw new Error(`content/${dir}/${id}.md has no frontmatter`);
+  const doc = parseDocument(parts.yaml);
+  doc.set(key, doc.createNode(value, { flow: false }));
+  await writeFile(path, `---\n${doc.toString({ lineWidth: 0 }).trimEnd()}\n---\n${parts.body}`);
 }

@@ -113,9 +113,13 @@ For `content/people/*.md` and `content/topics/*.md`:
   `updated: DATE`, add new `activity` entries at the top, keep the newest ten.
   Skip entries already listed in `activity`.
 - `label` is one of: post, release, talk, video, repo, changelog, paper.
+- `pnpm agent:collect` already adds every new RSS post to the person's or
+  topic's `activity`. You add the rest by hand (Bluesky posts, HN mentions,
+  talks) and rewrite `now:`.
 - If a person's file has no `bio` or `links`, fill them from their own site or
   GitHub profile (one or two plain sentences; handles, not URLs), then run
   `pnpm people:avatars` so their card shows a photo.
+- To follow someone new, run `pnpm people:add "Name" https://their.site`.
 
 ## 6. Write the edition
 

@@ -6,9 +6,10 @@ and repeatable. Usage: pnpm agent:collect [--hours 36]
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
-import { itemSchema, personSchema, topicSchema, type Feed } from "@lib/schema";
+import { itemSchema, personSchema, topicSchema, type Activity, type Feed } from "@lib/schema";
 import { tryCatch } from "@utils/tryCatch";
-import { CONTENT_DIR, loadDir } from "./lib/content";
+import { CONTENT_DIR, loadDir, setFrontmatterField } from "./lib/content";
+import { mergeActivity } from "./lib/discover";
 import {
   blueskyCandidates,
   hnCandidates,
@@ -126,6 +127,34 @@ async function runAll(jobs: Job[]) {
   return results;
 }
 
+const feedKind = (url: string) => {
+  if (/github\.com\/.+\/releases\.atom$/.test(url)) return "release";
+  return /youtube\.com\/feeds\//.test(url) ? "video" : "post";
+};
+
+/** The five newest dated posts of one feed, as activity entries. */
+function toActivity(found: Candidate[], feedUrl: string): Activity[] {
+  return found
+    .flatMap(post => (post.publishedAt ? [{ date: post.publishedAt.slice(0, 10), text: post.title, kind: feedKind(feedUrl), url: post.url }] : []))
+    .toSorted((a, b) => b.date.localeCompare(a.date))
+    .slice(0, 5);
+}
+
+/**
+Every new RSS post lands in its person's or topic's activity automatically, so
+cards stay current even when the agent writes nothing. Returns updated ids.
+*/
+async function recordFeedPosts(feedPosts: Map<string, { dir: "people" | "topics"; activity: Activity[]; posts: Activity[] }>) {
+  const updated: string[] = [];
+  for (const [id, { dir, activity, posts }] of feedPosts) {
+    const merged = mergeActivity(activity, posts);
+    if (JSON.stringify(merged) === JSON.stringify(activity)) continue;
+    await setFrontmatterField(dir, id, "activity", merged);
+    updated.push(id);
+  }
+  return updated;
+}
+
 async function main() {
   const flag = process.argv.indexOf("--hours");
   const config = sourcesFile.parse(JSON.parse(await readFile(join(import.meta.dirname, "sources.json"), "utf8")));
@@ -156,17 +185,26 @@ async function main() {
     ...people.entries.map(entry => ({ entry, kind: "person" as const, always: false })),
     ...topics.entries.map(entry => ({ entry, kind: entry.data.kind, always: entry.data.always })),
   ];
+  // Posts from followed RSS feeds, kept regardless of the window, for activity.
+  const feedPosts = new Map<string, { dir: "people" | "topics"; activity: Activity[]; posts: Activity[] }>();
   for (const { entry, kind, always } of follows) {
+    const posts: Activity[] = [];
+    feedPosts.set(entry.id, { dir: kind === "person" ? "people" : "topics", activity: entry.data.activity, posts });
     for (const feed of entry.data.feeds) {
       const job = feedJob(feed, entry.data.name, since);
       jobs.push({
         label: job.label,
-        run: async () => (await job.run()).map(candidate => ({ ...candidate, follow: { kind, ref: entry.id, always } })),
+        run: async () => {
+          const found = await job.run();
+          if (feed.kind === "rss") feedPosts.get(entry.id)?.posts.push(...toActivity(found, feed.url));
+          return found.map(candidate => ({ ...candidate, follow: { kind, ref: entry.id, always } }));
+        },
       });
     }
   }
 
   const results = await runAll(jobs);
+  const updated = await recordFeedPosts(feedPosts);
   const candidates = mergeCandidates(results.flatMap(result => result.candidates), seen, since);
   const output = {
     generatedAt: new Date().toISOString(),
@@ -181,6 +219,7 @@ async function main() {
 
   console.log(`Scanned ${output.scanned} links from ${output.sourceCount} sources since ${output.since}.`);
   console.log(`${candidates.length} new candidates (${candidates.filter(c => c.follow).length} from follows) → .cache/candidates.json`);
+  if (updated.length) console.log(`New feed posts added to activity: ${updated.join(", ")}`);
   for (const { source, error } of output.errors) console.log(`  ! ${source}: ${error}`);
   const problems = [...people.problems, ...topics.problems, ...items.problems];
   for (const problem of problems) console.log(`  ! ${problem}`);

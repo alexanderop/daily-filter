@@ -25,26 +25,17 @@ Run a cloud agent at 05:00 Europe/Berlin with push access to this repository
 and the prompt "Follow agent/PROMPT.md." Optional: `REDDIT_CLIENT_ID` and
 `REDDIT_CLIENT_SECRET` for a Reddit script app; without them Reddit is skipped.
 
-## Add a person or topic
+## Follow someone new
 
-Create `content/people/<id>.md` or `content/topics/<id>.md`, then run
-`pnpm people:avatars` to save their avatar into `public/avatars/`:
-
-```md
----
-name: Evan You
-bio: "Creator of Vue.js and Vite. Founder of VoidZero."
-links:
-  website: "https://evanyou.me"
-  github: "yyx990803"
-  bluesky: "evanyou.me"
-  x: "youyuxi"
-feeds:
-  - { kind: bluesky, handle: evanyou.me }
-  - { kind: rss, url: "https://github.com/vuejs/core/releases.atom" }
-  - { kind: hn-search, query: Evan You }
----
+```sh
+pnpm people:add "Josh Comeau" https://www.joshwcomeau.com
 ```
 
-Topics also take `kind: topic | source`, `always: true` (every new post shows
-up) and `keywords`.
+It reads the website, finds the RSS or Atom feed, GitHub, Bluesky, YouTube and
+X links, saves the avatar, adds their five newest posts and writes
+`content/people/josh-comeau.md`. Check the bio, then commit. From then on,
+every new post in their feed shows up on their card automatically; the agent
+only puts it into an edition when it fits `taste.md`.
+
+Topics live in `content/topics/<id>.md` with the same fields plus
+`kind: topic | source`, `always: true` (every new post shows up) and `keywords`.

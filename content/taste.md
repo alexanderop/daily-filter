@@ -41,6 +41,9 @@ all day.
   practitioners showing real systems beat keynotes and product launches
 - Podcast episodes with builders (Latent Space, Syntax, The Changelog, The
   Pragmatic Engineer, How I AI) when the guest or topic touches a line above
+- Practical books, especially Manning titles. Only include a book when
+  two independent people I follow explain why it helped them. Link both
+  original recommendations and skip publisher blurbs.
 - Talks and posts by the people in people/
 
 ## Show less of

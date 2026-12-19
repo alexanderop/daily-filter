@@ -1,6 +1,6 @@
 ---
 name: "Effect Days"
-place: "Dates for 2027 not announced"
+place: "Location TBA"
 url: "https://effect.website"
 focus: ["Effect", "TypeScript"]
 channel: effect

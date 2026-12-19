@@ -6,6 +6,7 @@ sources:
   - { name: HN, detail: "647 points · 381 comments", url: "https://news.ycombinator.com/item?id=50953345" }
 tags: [formal-verification, rust, compilers]
 minutes: 8
+brief: "Rattle checks proofs down to the compiled binary, but the team still has to trust the front end of the compiler."
 why: "Updates his post 'Formal Verification for Vue Developers: No Math Required': Anthropic bets that proofs, not review, have to scale with agent-written code."
 myPosts:
   - title: "Formal Verification for Vue Developers: No Math Required"

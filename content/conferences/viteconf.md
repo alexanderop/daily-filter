@@ -1,6 +1,6 @@
 ---
 name: "ViteConf"
-place: "Online, dates for 2027 not announced"
+place: "Online"
 online: true
 url: "https://viteconf.org"
 focus: ["Vite", "Tooling"]

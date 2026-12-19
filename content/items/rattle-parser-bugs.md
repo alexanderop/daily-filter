@@ -6,6 +6,7 @@ sources:
   - { name: HN, detail: "458 points · 107 comments", url: "https://news.ycombinator.com/item?id=50958822" }
 tags: [formal-verification, parsers, testing]
 minutes: 4
+brief: "Three valid inputs fail in a verified parser because the specification itself gets the grammar wrong."
 why: "Builds on 'What Should a Green Test Prove?': a proof only shows the code matches its spec, not that the spec says what you meant."
 myPosts:
   - title: "What Should a Green Test Prove? Vue Testing with Vitest Browser Mode"

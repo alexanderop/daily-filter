@@ -11,6 +11,7 @@ format: talk
 speaker: Adam Rankin
 show: Effect Days 2026
 thumbnail: "https://i3.ytimg.com/vi/Zk8ceP_1vUY/hqdefault.jpg"
+brief: "Warp’s CTO walks through how the team moved from an unused Effect dependency to using it for every new feature."
 why: "Effect in production at scale, one step past his first-component post: a CTO on adopting it incrementally."
 myPosts:
   - title: "Effect UI for Vue Developers: Your First Component"

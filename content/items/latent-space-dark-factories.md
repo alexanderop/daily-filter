@@ -10,6 +10,7 @@ minutes: 56
 format: podcast
 speaker: Mike Cannon-Brookes
 show: Latent Space
+brief: "Atlassian’s CEO asks how much AI-written code survives after the merge and which changes still need review."
 why: "Pushes back on the fully automated 'dark factory' idea from his Software Factory post, with data on how much AI-written code sticks."
 myPosts:
   - title: "The Software Factory: Why Your Team Will Never Work the Same Again"

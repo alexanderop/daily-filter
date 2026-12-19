@@ -6,6 +6,7 @@ sources:
   - { name: HN, detail: "203 points · 64 comments", url: "https://news.ycombinator.com/item?id=50946331" }
 tags: [formal-verification, agents, security]
 minutes: 3
+brief: "The authors report that agents wrote four million lines of proofs against a much smaller specification that humans checked."
 why: "Extends 'Formal Verification for Vue Developers': agents wrote the proofs, humans vetted the spec, which is the split his post argues for."
 myPosts:
   - title: "Formal Verification for Vue Developers: No Math Required"

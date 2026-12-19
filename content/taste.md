@@ -70,3 +70,7 @@ all day.
 - Merge HN and Reddit threads about the same link into one item.
 - "Why you" names the line in this file the item matches, or a post he wrote
   on alexop.dev that it builds on.
+- Prefer picks that teach a transferable technique. For each "Must read",
+  explain what Alexander could try or decide differently because of it. Favor a
+  reproducible example, a measured comparison, or a clear account of what failed
+  over another tool announcement.

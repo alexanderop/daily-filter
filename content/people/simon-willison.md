@@ -1,5 +1,11 @@
 ---
 name: Simon Willison
+bio: "Co-creator of Django and creator of Datasette. Writes daily about LLMs, tools and what he builds with them."
+links:
+  website: "https://simonwillison.net"
+  github: "simonw"
+  bluesky: "simonwillison.net"
+  x: "simonw"
 feeds:
   - { kind: rss, url: "https://simonwillison.net/atom/everything/" }
   - { kind: bluesky, handle: simonwillison.net }

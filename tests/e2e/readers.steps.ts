@@ -47,7 +47,8 @@ Then("the edition shows the first item as opened", async ({ page }) => {
 When("I follow the first entry in Following since yesterday", async ({ page }) => {
   const following = page.getByRole("region", { name: "Following since yesterday" });
   const who = following.locator("a.who").first();
-  const name = (await who.innerText()).trim();
+  // The avatar may show initials; the name is the last part of the link.
+  const name = (await who.locator(":scope > span:not(.avatar)").innerText()).trim();
   await who.click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
 });

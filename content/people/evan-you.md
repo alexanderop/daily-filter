@@ -1,5 +1,11 @@
 ---
 name: Evan You
+bio: "Creator of Vue.js and Vite. Founder of VoidZero, building Rolldown, Oxc and Vite+."
+links:
+  website: "https://evanyou.me"
+  github: "yyx990803"
+  bluesky: "evanyou.me"
+  x: "youyuxi"
 feeds:
   - { kind: bluesky, handle: evanyou.me }
   - { kind: rss, url: "https://github.com/vuejs/core/releases.atom" }

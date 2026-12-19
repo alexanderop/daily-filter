@@ -27,11 +27,18 @@ and the prompt "Follow agent/PROMPT.md." Optional: `REDDIT_CLIENT_ID` and
 
 ## Add a person or topic
 
-Create `content/people/<id>.md` or `content/topics/<id>.md`:
+Create `content/people/<id>.md` or `content/topics/<id>.md`, then run
+`pnpm people:avatars` to save their avatar into `public/avatars/`:
 
 ```md
 ---
 name: Evan You
+bio: "Creator of Vue.js and Vite. Founder of VoidZero."
+links:
+  website: "https://evanyou.me"
+  github: "yyx990803"
+  bluesky: "evanyou.me"
+  x: "youyuxi"
 feeds:
   - { kind: bluesky, handle: evanyou.me }
   - { kind: rss, url: "https://github.com/vuejs/core/releases.atom" }

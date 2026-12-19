@@ -1,12 +1,16 @@
 ---
-import ActivityList from "@components/ActivityList.astro";
+import Avatar from "@components/Avatar.astro";
 import ScoreMeter from "@components/ScoreMeter.astro";
-import type { Feed } from "@lib/schema";
-import { feedLabel, isQuiet } from "../feeds";
+import { profileLinks } from "@lib/profile";
+import type { Feed, ProfileLinks } from "@lib/schema";
+import { activeness, feedLabel } from "../feeds";
 
 interface Props {
   href: string;
   name: string;
+  avatar: string | null;
+  bio?: string;
+  links?: ProfileLinks;
   feeds: Feed[];
   now: string;
   activity: { date: string; text: string; kind: string; url?: string }[];
@@ -15,59 +19,168 @@ interface Props {
   today: string;
 }
 
-const { href, name, feeds, now, activity, score, badge, today } = Astro.props;
-const quiet = isQuiet(activity, today);
+const { href, name, avatar, bio, links = {}, feeds, now, activity, score, badge, today } = Astro.props;
+const active = activeness(activity, today);
+const latest = [...activity].sort((a, b) => b.date.localeCompare(a.date))[0];
+const profile = profileLinks(links);
 ---
 
-<li class:list={["card", { quiet }]}>
-  <div class="top">
-    <div>
+<li class:list={["card", { quiet: active.days !== null && !active.recent }]}>
+  <div class="head">
+    <a href={href} class="avatar-link" tabindex="-1" aria-hidden="true">
+      <Avatar name={name} src={avatar} size={56} />
+    </a>
+    <div class="who">
       <a class="name" href={href}>{name}</a>
       {badge && <span class="badge">{badge}</span>}
-      <div class="feeds">{feeds.map(feedLabel).join(" · ") || "No feeds yet"}</div>
+      <span class:list={["status", { recent: active.recent }]}>{active.label}</span>
     </div>
-    {score && <ScoreMeter {...score} />}
   </div>
-  <p class="now"><b>Now:</b> {now || "Nothing collected yet."}{quiet && " Quiet for 3 weeks or more."}</p>
-  <ActivityList activity={activity} limit={3} />
+
+  {bio && <p class="bio">{bio}</p>}
+
+  <p class="now"><b>Now</b> {now || "Nothing collected yet."}</p>
+
+  {latest && (
+    <p class="latest">
+      <span class="kind">{latest.kind}</span>
+      {latest.url ? <a href={latest.url}>{latest.text}</a> : latest.text}
+    </p>
+  )}
+
+  <div class="foot">
+    <span class="links">
+      {profile.length
+        ? profile.map(link => <a href={link.url}>{link.label}</a>)
+        : <span class="feeds">{feeds.map(feedLabel).join(" · ")}</span>}
+    </span>
+    {score && score.rated > 0 && <ScoreMeter {...score} />}
+  </div>
 </li>
 
 <style>
-  .top {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0.75rem;
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding: 1.1rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 0.75rem;
+    transition: border-color 0.15s;
+  }
+  .card:hover {
+    border-color: var(--color-primary);
+  }
+  .quiet {
+    opacity: 0.7;
+  }
+  .head {
+    display: flex;
+    gap: 0.85rem;
     align-items: center;
   }
-  .name {
-    font-weight: 600;
-    font-size: 1.05rem;
+  .avatar-link {
+    display: block;
+    border-radius: 50%;
     text-decoration: none;
+  }
+  .who {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .name {
+    font-weight: 700;
+    font-size: 1.1rem;
+    text-decoration: none;
+    line-height: 1.25;
   }
   .name:hover {
     text-decoration: underline;
     text-decoration-color: var(--color-primary);
   }
   .badge {
-    margin-left: 0.5rem;
-    font-size: 0.75rem;
+    align-self: flex-start;
+    margin-top: 0.2rem;
+    font-size: 0.72rem;
     background: var(--color-primary);
     color: var(--color-primary-foreground);
     border-radius: 4px;
     padding: 0.05rem 0.4rem;
     font-weight: 600;
   }
-  .feeds {
+  .status {
+    font-size: 0.82rem;
     color: var(--color-muted-foreground);
-    font-size: 0.875rem;
+  }
+  .status.recent::before {
+    content: "";
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-right: 0.35rem;
+    border-radius: 50%;
+    background: var(--color-success);
+    vertical-align: 0.05em;
+  }
+  p {
+    margin: 0;
+  }
+  .bio {
+    color: var(--color-muted-foreground);
+    font-size: 0.92rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
   .now {
-    margin: 0.5rem 0 0.25rem;
+    font-size: 0.95rem;
   }
   .now b {
     color: var(--color-primary);
+    margin-right: 0.25rem;
   }
-  .quiet {
-    opacity: 0.65;
+  .latest {
+    font-size: 0.88rem;
+    padding: 0.5rem 0.65rem;
+    background: var(--color-surface-muted);
+    border-radius: var(--radius-card);
+  }
+  .latest a {
+    text-decoration-color: var(--color-border);
+  }
+  .kind {
+    font-size: 0.72rem;
+    text-transform: lowercase;
+    color: var(--color-muted-foreground);
+    margin-right: 0.4rem;
+  }
+  .foot {
+    margin-top: auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding-top: 0.25rem;
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    font-size: 0.85rem;
+  }
+  .links a {
+    color: var(--color-muted-foreground);
+    text-decoration: none;
+    padding: 0.35rem 0;
+  }
+  .links a:hover {
+    color: var(--color-primary);
+  }
+  .feeds {
+    color: var(--color-muted-foreground);
   }
 </style>

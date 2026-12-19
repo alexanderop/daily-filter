@@ -1,23 +1,48 @@
 ---
 import { withBase } from "@lib/paths";
 import Layout from "@layouts/Layout.astro";
+import Avatar from "@components/Avatar.astro";
 import FollowCard from "@features/follows/components/FollowCard.astro";
+import { activeness } from "@features/follows/feeds";
+import { avatarFor } from "@lib/avatars";
 import { scoreOf } from "@lib/rules";
 import { loadSite } from "@lib/site";
 
 const site = await loadSite();
 const today = site.editions[0]?.date ?? new Date().toISOString().slice(0, 10);
 const itemsBy = (person: string) => [...site.items.values()].filter(item => item.data.person === person).map(item => item.id);
+const activeThisWeek = site.people.filter(person => activeness(person.data.activity, today).recent);
 ---
 
 <Layout title="People">
   <h1 class="page-title">People</h1>
-  <p class="lead">What the people I follow are doing. Each morning the agent rewrites every “Now” line from their recent posts, releases and talks. The bar shows my average score for their items.</p>
-  <ul class="list">
+  <p class="lead">The people I follow and what they are up to. Each morning the agent reads their blogs, Bluesky, releases and videos, and rewrites every “Now” line.</p>
+
+  {activeThisWeek.length > 0 && (
+    <section class="strip" aria-labelledby="active-title">
+      <h2 id="active-title" class="section-label">Active this week · {activeThisWeek.length} of {site.people.length}</h2>
+      <ul>
+        {activeThisWeek.map(person => (
+          <li>
+            <a href={withBase(`/people/${person.id}/`)}>
+              <Avatar name={person.data.name} src={avatarFor(person.id)} size={52} />
+              <span>{person.data.name.split(" ")[0]}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  <h2 class="section-label">Everyone</h2>
+  <ul class="card-grid">
     {site.people.map(person => (
       <FollowCard
         href={withBase(`/people/${person.id}/`)}
         name={person.data.name}
+        avatar={avatarFor(person.id)}
+        bio={person.data.bio}
+        links={person.data.links}
         feeds={person.data.feeds}
         now={person.data.now}
         activity={person.data.activity}
@@ -27,3 +52,27 @@ const itemsBy = (person: string) => [...site.items.values()].filter(item => item
     ))}
   </ul>
 </Layout>
+
+<style>
+  .strip ul {
+    list-style: none;
+    display: flex;
+    gap: 1rem;
+    overflow-x: auto;
+    padding: 0.35rem 0.25rem 0.75rem;
+    margin: 0;
+  }
+  .strip a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+    width: 4.5rem;
+    text-decoration: none;
+    font-size: 0.82rem;
+    color: var(--color-muted-foreground);
+  }
+  .strip a:hover span {
+    color: var(--color-foreground);
+  }
+</style>

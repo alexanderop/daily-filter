@@ -23,7 +23,8 @@
     "agent:collect": "tsx agent/collect.ts",
     "agent:validate": "tsx agent/validate.ts",
     "serve:dist": "node scripts/serve-dist.mjs --port 4398 --base /daily-filter",
-    "rate": "tsx agent/rate.ts"
+    "rate": "tsx agent/rate.ts",
+    "people:avatars": "tsx agent/avatars.ts"
   },
   "dependencies": {
     "@astrojs/rss": "^4.0.20",

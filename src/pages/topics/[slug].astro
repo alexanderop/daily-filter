@@ -3,6 +3,7 @@ import type { GetStaticPaths } from "astro";
 import Layout from "@layouts/Layout.astro";
 import FollowDetail from "@features/follows/components/FollowDetail.astro";
 import { scoreOf } from "@lib/rules";
+import { avatarFor } from "@lib/avatars";
 import { loadSite } from "@lib/site";
 
 export const getStaticPaths = (async () => {
@@ -22,6 +23,10 @@ const kindLabel = topic.data.always ? "Source · every new post is included" : l
 <Layout title={topic.data.name}>
   <FollowDetail
     name={topic.data.name}
+    avatar={avatarFor(topic.id)}
+    bio={topic.data.bio}
+    links={topic.data.links}
+    today={site.editions[0]?.date ?? new Date().toISOString().slice(0, 10)}
     kindLabel={kindLabel}
     feeds={topic.data.feeds}
     now={topic.data.now}

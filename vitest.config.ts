@@ -13,7 +13,7 @@ const alias = {
 };
 
 /** Rules and parsers run in Node; pages are covered by the Playwright journeys. */
-const NODE_TESTS = ["src/lib/**/*.test.ts", "agent/**/*.test.ts"];
+const NODE_TESTS = ["src/**/*.test.ts", "agent/**/*.test.ts"];
 
 export default defineConfig({
   test: {

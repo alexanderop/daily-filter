@@ -1,0 +1,45 @@
+---
+interface Props {
+  name: string;
+  src: string | null;
+  /** Pixels. */
+  size?: number;
+}
+
+const { name, src, size = 56 } = Astro.props;
+const initials = name
+  .replaceAll(/[^\p{L}\p{N} ]/gu, "")
+  .split(/\s+/)
+  .filter(Boolean)
+  .slice(0, 2)
+  .map(part => part[0]?.toUpperCase())
+  .join("");
+// A stable hue per name, so initials keep their colour between builds.
+const hue = [...name].reduce((sum, char) => (sum * 31 + (char.codePointAt(0) ?? 0)) % 360, 7);
+---
+
+{src ? (
+  <img class="avatar" src={src} alt="" width={size} height={size} loading="lazy" decoding="async" style={`--size:${size}px`} />
+) : (
+  <span class="avatar initials" aria-hidden="true" style={`--size:${size}px;--hue:${hue}`}>{initials}</span>
+)}
+
+<style>
+  .avatar {
+    width: var(--size);
+    height: var(--size);
+    flex: none;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--color-surface-muted);
+    box-shadow: 0 0 0 2px var(--color-background), 0 0 0 3px var(--color-border);
+  }
+  .initials {
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    font-size: calc(var(--size) * 0.38);
+    color: var(--color-foreground);
+    background: hsl(var(--hue) 45% 32%);
+  }
+</style>

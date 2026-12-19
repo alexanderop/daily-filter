@@ -36,8 +36,23 @@ export const activitySchema = z.object({
 });
 export type Activity = z.infer<typeof activitySchema>;
 
+const handle = z.string().regex(/^[\w.-]+$/, "a handle, not a URL");
+
+export const profileLinks = z.object({
+  website: z.url().optional(),
+  github: handle.optional(),
+  bluesky: handle.optional(),
+  x: handle.optional(),
+  /** YouTube channel handle (without @) or channel id. */
+  youtube: handle.optional(),
+});
+export type ProfileLinks = z.infer<typeof profileLinks>;
+
 export const personSchema = z.object({
   name: z.string().min(1),
+  /** One or two sentences on who they are and why they are worth following. */
+  bio: z.string().default(""),
+  links: profileLinks.default({}),
   feeds: z.array(feedSchema).default([]),
   /** One sentence the agent rewrites each run: what they are doing lately. */
   now: z.string().default(""),

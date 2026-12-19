@@ -3,6 +3,7 @@ import type { GetStaticPaths } from "astro";
 import Layout from "@layouts/Layout.astro";
 import FollowDetail from "@features/follows/components/FollowDetail.astro";
 import { scoreOf } from "@lib/rules";
+import { avatarFor } from "@lib/avatars";
 import { loadSite } from "@lib/site";
 
 export const getStaticPaths = (async () => {
@@ -20,6 +21,10 @@ const items = [...site.items.values()]
 <Layout title={person.data.name}>
   <FollowDetail
     name={person.data.name}
+    avatar={avatarFor(person.id)}
+    bio={person.data.bio}
+    links={person.data.links}
+    today={site.editions[0]?.date ?? new Date().toISOString().slice(0, 10)}
     kindLabel="Person"
     feeds={person.data.feeds}
     now={person.data.now}

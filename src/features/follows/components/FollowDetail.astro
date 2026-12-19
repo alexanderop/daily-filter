@@ -1,13 +1,19 @@
 ---
 import { withBase } from "@lib/paths";
 import ActivityList from "@components/ActivityList.astro";
+import Avatar from "@components/Avatar.astro";
+import { profileLinks } from "@lib/profile";
 import ScoreMeter from "@components/ScoreMeter.astro";
 import { domainOf, formatDay, type ItemEntry } from "@lib/site";
-import type { Feed } from "@lib/schema";
-import { feedLabel } from "../feeds";
+import type { Feed, ProfileLinks } from "@lib/schema";
+import { activeness, feedLabel } from "../feeds";
 
 interface Props {
   name: string;
+  avatar: string | null;
+  bio: string;
+  links: ProfileLinks;
+  today: string;
   kindLabel: string;
   feeds: Feed[];
   now: string;
@@ -17,7 +23,9 @@ interface Props {
   score?: { total: number; rated: number };
 }
 
-const { name, kindLabel, feeds, now, updated, activity, items, score } = Astro.props;
+const { name, avatar, bio, links, today, kindLabel, feeds, now, updated, activity, items, score } = Astro.props;
+const active = activeness(activity, today);
+const profile = profileLinks(links);
 const feedHref = (feed: Feed) => {
   if (feed.kind === "rss") return feed.url;
   if (feed.kind === "bluesky") return `https://bsky.app/profile/${feed.handle}`;
@@ -26,10 +34,19 @@ const feedHref = (feed: Feed) => {
 };
 ---
 
-<h1 class="page-title">{name}</h1>
-<p class="lead">{kindLabel}{updated && ` · updated ${formatDay(updated, "short")}`}</p>
-<p class="now"><b>Now:</b> {now || "Nothing collected yet."}</p>
-{score && <ScoreMeter {...score} />}
+<header class="profile">
+  <Avatar name={name} src={avatar} size={96} />
+  <div>
+    <h1 class="page-title">{name}</h1>
+    <p class="meta">{kindLabel} · {active.label}{updated && ` · updated ${formatDay(updated, "short")}`}</p>
+    {bio && <p class="bio">{bio}</p>}
+    {profile.length > 0 && (
+      <p class="links">{profile.map(link => <a href={link.url}>{link.label}</a>)}</p>
+    )}
+  </div>
+</header>
+<p class="now"><b>Now</b> {now || "Nothing collected yet."}</p>
+{score && score.rated > 0 && <ScoreMeter {...score} />}
 
 <h2 class="section-label">Recent activity</h2>
 {activity.length ? <ActivityList activity={activity} /> : <p class="muted">No activity collected yet.</p>}
@@ -52,8 +69,48 @@ const feedHref = (feed: Feed) => {
 </ul>
 
 <style>
+  .profile {
+    display: flex;
+    gap: 1.25rem;
+    align-items: center;
+    margin: 2.5rem 0 1.25rem;
+  }
+  .profile .page-title {
+    margin: 0 0 0.25rem;
+  }
+  .profile p {
+    margin: 0.2rem 0;
+  }
+  .meta {
+    color: var(--color-muted-foreground);
+    font-size: 0.9rem;
+  }
+  .bio {
+    max-width: 60ch;
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.9rem;
+    font-size: 0.9rem;
+  }
+  .links a {
+    color: var(--color-muted-foreground);
+  }
+  .now {
+    background: var(--color-surface);
+    border-radius: var(--radius-card);
+    padding: 0.75rem 1rem;
+  }
   .now b {
     color: var(--color-primary);
+    margin-right: 0.3rem;
+  }
+  @media (max-width: 600px) {
+    .profile {
+      flex-direction: column;
+      align-items: flex-start;
+    }
   }
   .muted {
     font-size: 0.9rem;

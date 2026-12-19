@@ -113,6 +113,9 @@ For `content/people/*.md` and `content/topics/*.md`:
   `updated: DATE`, add new `activity` entries at the top, keep the newest ten.
   Skip entries already listed in `activity`.
 - `label` is one of: post, release, talk, video, repo, changelog, paper.
+- If a person's file has no `bio` or `links`, fill them from their own site or
+  GitHub profile (one or two plain sentences; handles, not URLs), then run
+  `pnpm people:avatars` so their card shows a photo.
 
 ## 6. Write the edition
 

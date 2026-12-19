@@ -2,6 +2,8 @@
 import { withBase } from "@lib/paths";
 import { render } from "astro:content";
 import { formatDay, type EditionView, type Site } from "@lib/site";
+import Avatar from "@components/Avatar.astro";
+import { avatarFor } from "@lib/avatars";
 import ItemRow from "./ItemRow.astro";
 import ReadProgress from "./ReadProgress.vue";
 
@@ -39,7 +41,10 @@ let number = 0;
     <ul class="following">
       {edition.following.map(entry => (
         <li>
-          <a class="who" href={hrefFor(entry.kind, entry.ref)}>{names.get(entry.ref) ?? entry.ref}</a>
+          <a class="who" href={hrefFor(entry.kind, entry.ref)}>
+            <Avatar name={names.get(entry.ref) ?? entry.ref} src={avatarFor(entry.ref)} size={28} />
+            <span>{names.get(entry.ref) ?? entry.ref}</span>
+          </a>
           <span>
             {entry.url ? <a href={entry.url}>{entry.text}</a> : entry.text}
             <span class="label">{entry.label}</span>
@@ -107,7 +112,8 @@ let number = 0;
   }
   .following li {
     display: grid;
-    grid-template-columns: 10em minmax(0, 1fr);
+    grid-template-columns: 11.5em minmax(0, 1fr);
+    align-items: center;
     gap: 0.25rem 0.75rem;
     padding: 0.625rem 0.875rem;
     border-top: 1px solid var(--color-border);
@@ -119,6 +125,9 @@ let number = 0;
     text-decoration-color: var(--color-border);
   }
   .who {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
     font-weight: 600;
     text-decoration: none;
   }

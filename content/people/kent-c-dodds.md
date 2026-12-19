@@ -1,5 +1,11 @@
 ---
 name: Kent C. Dodds
+bio: "JavaScript educator who created Testing Library. Now builds Kody, tooling that works across AI agents."
+links:
+  website: "https://kentcdodds.com"
+  github: "kentcdodds"
+  bluesky: "kentcdodds.com"
+  x: "kentcdodds"
 feeds:
   - { kind: rss, url: "https://kentcdodds.com/blog/rss.xml" }
   - { kind: bluesky, handle: kentcdodds.com }

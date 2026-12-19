@@ -7,6 +7,8 @@ const conf = (id: string, data: Partial<Conference>) => ({
   data: { name: id, place: "Somewhere", online: false, focus: [], verified: false, ...data },
 });
 
+const ids = (list: { id: string }[]) => list.map(c => c.id);
+
 it("sorts conferences into open calls for papers, upcoming, undated and past", () => {
   const today = "2026-12-19";
   const groups = groupConferences(
@@ -20,7 +22,6 @@ it("sorts conferences into open calls for papers, upcoming, undated and past", (
     ],
     today
   );
-  const ids = (list: { id: string }[]) => list.map(c => c.id);
   expect(ids(groups.cfpOpen)).toEqual(["soon", "later"]);
   expect(ids(groups.upcoming)).toEqual(["running", "soon", "cfp-closed", "later"]);
   expect(ids(groups.undated)).toEqual(["tba"]);

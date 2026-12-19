@@ -34,8 +34,8 @@ function itemLines(item: ItemEntry, number: number, names: Map<string, string>):
   const sources = data.sources.map(source => [source.name, source.detail].filter(Boolean).join(" ")).join(", ");
   const tags = data.tags.map(tag => ` #${tag}`).join("");
   return [
-    `${number}. [${data.title}](${data.url}) (${domainOf(data.url)})${from}`,
-    `   - Sources: ${sources} · ${data.minutes} min${tags ? ` ·${tags}` : ""}`,
+    `${number}. ${data.format === "article" ? "" : `[${data.format}${data.show ? `, ${data.show}` : ""}] `}[${data.title}](${data.url}) (${domainOf(data.url)})${from}`,
+    `   - Sources: ${sources} · ${data.minutes} min${data.format === "article" ? " read" : ""}${tags ? ` ·${tags}` : ""}`,
     `   - Why: ${data.why}`,
     ...data.myPosts.map(post => `   - Builds on my post: [${post.title}](${post.url})`),
     `   - Summary: ${(item.body ?? "").trim().replaceAll(/\s*\n\s*/g, " ")}`,

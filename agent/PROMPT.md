@@ -74,7 +74,17 @@ popular, not what fits this reader: a 20-point post about Vue testing beats a
   are two items; the same piece posted in several places is one item.
 - An abstract or a README counts as read; say so in the summary ("From the
   abstract: …"). A page behind a bot check or login does not; skip it.
-- `minutes` is the honest reading time at about 230 words a minute.
+- `minutes` is the honest reading time at about 230 words a minute, or the
+  running time of a talk, video or episode.
+- Talks, videos and podcasts (candidates from `channel` and `podcast` topics,
+  or links Tech Talks Weekly recommends) go in a "Watch & listen" section: at
+  most 3 per edition, counted inside the ten. Set `format` (talk, video or
+  podcast), `speaker`, `show` (e.g. "Effect Days 2026") and, for YouTube,
+  `thumbnail` from the candidate. Episode length comes from the candidate's
+  `minutes`; for a YouTube video, open the watch page and read `lengthSeconds`.
+  Judge a talk by its description and chapter list, and say so in the summary.
+- Tech Talks Weekly is a pointer, not an item: pick the talk it recommends,
+  with the talk's own URL.
 - Open every link you pick and read it. Write the summary only from what the
   page says. If you cannot read a page, pick something else.
 
@@ -151,6 +161,7 @@ One or two sentences only if something unusual happened (a source failed, a slow
 ## 7. Check and commit
 
 ```sh
+pnpm agent:thumbs
 pnpm agent:validate
 pnpm build
 ```

@@ -32,6 +32,15 @@ describe("edition rules", () => {
     ]);
   });
 
+  it("allows three talks, videos or podcasts and refuses a fourth", () => {
+    const list = ids(4);
+    const items = new Map(list.map((id, index) => [id, { url: `https://example.com/${id}`, date: DAY, format: index === 0 ? ("talk" as const) : ("podcast" as const) }]));
+    expect(allEditionProblems([edition(list.slice(0, 3))], items, new Set())).toEqual([]);
+    expect(allEditionProblems([edition(list)], items, new Set())).toEqual([
+      `${DAY} has 4 talks, videos and podcasts; the limit is 3`,
+    ]);
+  });
+
   it("refuses a link that already ran in an earlier edition, even under a new id", () => {
     const items = new Map([
       ["old", { url: "https://example.com/post", date: "2026-12-18" }],

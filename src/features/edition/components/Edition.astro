@@ -28,6 +28,7 @@ let number = 0;
   <dl class="stats">
     <div><dt>items</dt><dd>{edition.itemCount}</dd></div>
     <div><dt>to read</dt><dd>~{edition.minutes} min</dd></div>
+    {edition.watchMinutes > 0 && <div><dt>watch &amp; listen</dt><dd>~{edition.watchMinutes} min</dd></div>}
     <div><dt>scanned</dt><dd>{edition.scanned}</dd></div>
     <div><dt>sources</dt><dd>{edition.sourceCount}</dd></div>
   </dl>

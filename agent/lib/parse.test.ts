@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blueskyCandidates, mergeCandidates, normalizeUrl, parseFeed, type Candidate } from "./parse";
+import { blueskyCandidates, durationMinutes, mergeCandidates, normalizeUrl, parseFeed, type Candidate } from "./parse";
 
 const RSS = `<?xml version="1.0"?><rss version="2.0"><channel><title>claude.dev Blog</title>
 <item><title><![CDATA[Rethinking Claude Code &amp; you]]></title>
@@ -72,5 +72,26 @@ describe("mergeCandidates", () => {
   it("drops links that already ran and posts older than the window", () => {
     const old = { ...rss, url: "https://example.com/old", publishedAt: "2026-12-01T00:00:00Z" };
     expect(mergeCandidates([hn, old], new Set([normalizeUrl("https://example.com/post")]), since)).toEqual([]);
+  });
+});
+
+describe("talks and podcasts", () => {
+  it("reads episode length in seconds, mm:ss or hh:mm:ss, and ignores anything else", () => {
+    expect(durationMinutes("1726")).toBe(29);
+    expect(durationMinutes("34:21")).toBe(34);
+    expect(durationMinutes("1:44:02")).toBe(104);
+    expect(durationMinutes("45 minutes")).toBeUndefined();
+    expect(durationMinutes(undefined)).toBeUndefined();
+  });
+
+  it("keeps a podcast's duration and a YouTube video's thumbnail", () => {
+    const podcast = `<rss><channel><item><title>Episode 1</title><link>https://pod.test/1</link>
+<itunes:duration>00:56:10</itunes:duration></item></channel></rss>`;
+    const youtube = `<feed><entry><title>Scaling Warp on Effect</title>
+<link rel="alternate" href="https://www.youtube.com/watch?v=Zk8ceP_1vUY"/>
+<media:group><media:thumbnail url="https://i3.ytimg.com/vi/Zk8ceP_1vUY/hqdefault.jpg" width="480" height="360"/></media:group>
+</entry></feed>`;
+    expect(parseFeed(podcast)[0]).toMatchObject({ title: "Episode 1", minutes: 56 });
+    expect(parseFeed(youtube)[0]).toMatchObject({ thumbnail: "https://i3.ytimg.com/vi/Zk8ceP_1vUY/hqdefault.jpg" });
   });
 });

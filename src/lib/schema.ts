@@ -62,13 +62,21 @@ export const personSchema = z.object({
 export type Person = z.infer<typeof personSchema>;
 
 export const topicSchema = personSchema.extend({
-  /** `source`: one publication; `topic`: a subject followed across sources. */
-  kind: z.enum(["topic", "source"]),
+  /**
+  `topic`: a subject followed across sources. `source`: one publication or
+  newsletter. `channel`: a YouTube channel, e.g. a conference's. `podcast`: a show.
+  */
+  kind: z.enum(["topic", "source", "channel", "podcast"]),
   /** Every new post goes into Following, unfiltered. */
   always: z.boolean().default(false),
   keywords: z.array(z.string()).default([]),
 });
 export type Topic = z.infer<typeof topicSchema>;
+
+export const itemFormat = z.enum(["article", "talk", "video", "podcast"]);
+export type ItemFormat = z.infer<typeof itemFormat>;
+/** Talks, videos and podcasts per edition, so long items don't crowd out reading. */
+export const MAX_WATCH_ITEMS = 3;
 
 export const MY_POSTS_PREFIX = "https://alexop.dev/posts/";
 
@@ -89,7 +97,15 @@ export const itemSchema = z.object({
   person: slug.optional(),
   topics: z.array(slug).default([]),
   tags: z.array(z.string()).default([]),
+  /** Reading time, or the running time of a talk, video or episode. */
   minutes: z.number().int().positive(),
+  format: itemFormat.default("article"),
+  /** Who speaks in a talk, video or episode. */
+  speaker: z.string().optional(),
+  /** The conference, show or channel it comes from, e.g. "Effect Days 2026". */
+  show: z.string().optional(),
+  /** Thumbnail to download into public/thumbs/<id>.jpg (talks and videos). */
+  thumbnail: z.url().optional(),
   /** Why the agent thinks this matters to the reader, in one sentence. */
   why: z.string().min(1),
   /** The reader's own alexop.dev posts this item builds on, linked under "Why you". */

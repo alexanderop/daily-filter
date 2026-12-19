@@ -128,15 +128,17 @@ async function runAll(jobs: Job[]) {
   return results;
 }
 
-const feedKind = (url: string) => {
+const feedKind = (url: string, followKind: string) => {
+  if (followKind === "podcast") return "episode";
   if (/github\.com\/.+\/releases\.atom$/.test(url)) return "release";
   return /youtube\.com\/feeds\//.test(url) ? "video" : "post";
 };
 
 /** The five newest dated posts of one feed, as activity entries. */
-function toActivity(found: Candidate[], feedUrl: string): Activity[] {
+function toActivity(found: Candidate[], feedUrl: string, followKind: string): Activity[] {
+  const kind = feedKind(feedUrl, followKind);
   return found
-    .flatMap(post => (post.publishedAt ? [{ date: post.publishedAt.slice(0, 10), text: post.title, kind: feedKind(feedUrl), url: post.url }] : []))
+    .flatMap(post => (post.publishedAt ? [{ date: post.publishedAt.slice(0, 10), text: post.title, kind, url: post.url }] : []))
     .toSorted((a, b) => b.date.localeCompare(a.date))
     .slice(0, 5);
 }
@@ -205,7 +207,7 @@ async function main() {
         label: job.label,
         run: async () => {
           const found = await job.run();
-          if (feed.kind === "rss") feedPosts.get(entry.id)?.posts.push(...toActivity(found, feed.url));
+          if (feed.kind === "rss") feedPosts.get(entry.id)?.posts.push(...toActivity(found, feed.url, kind));
           return found.map(candidate => ({ ...candidate, follow: { kind, ref: entry.id, always } }));
         },
       });

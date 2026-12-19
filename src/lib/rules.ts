@@ -1,11 +1,19 @@
 import { tryCatchJson } from "@utils/tryCatch";
-import { MAX_ITEMS, feedbackLine, type Edition, type FeedbackLine, type Item, type Rating } from "./schema";
+import { MAX_ITEMS, MAX_WATCH_ITEMS, feedbackLine, type Edition, type FeedbackLine, type Item, type Rating } from "./schema";
 
 export const editionItemIds = (edition: Pick<Edition, "sections">): string[] =>
   edition.sections.flatMap(section => section.items);
 
+function limitProblems(ids: string[], items: EditionContext["items"]): string[] {
+  const watch = ids.filter(id => (items.get(id)?.format ?? "article") !== "article").length;
+  return [
+    ...(ids.length > MAX_ITEMS ? [`has ${ids.length} items; the limit is ${MAX_ITEMS}`] : []),
+    ...(watch > MAX_WATCH_ITEMS ? [`has ${watch} talks, videos and podcasts; the limit is ${MAX_WATCH_ITEMS}`] : []),
+  ];
+}
+
 export interface EditionContext {
-  items: ReadonlyMap<string, Pick<Item, "url" | "date">>;
+  items: ReadonlyMap<string, Pick<Item, "url" | "date"> & Partial<Pick<Item, "format">>>;
   /** Ids of people and topics files. */
   follows: ReadonlySet<string>;
   /** Every item id that appeared in an edition before this one. */
@@ -18,7 +26,7 @@ Rules a single edition must meet. An empty list means it may be published.
 export function editionProblems(edition: Edition, context: EditionContext): string[] {
   const ids = editionItemIds(edition);
   const problems: string[] = [];
-  if (ids.length > MAX_ITEMS) problems.push(`has ${ids.length} items; the limit is ${MAX_ITEMS}`);
+  problems.push(...limitProblems(ids, context.items));
 
   const seen = new Set<string>();
   const earlierUrls = new Set([...context.earlier].map(id => context.items.get(id)?.url));

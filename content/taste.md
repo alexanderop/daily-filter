@@ -37,6 +37,10 @@ all day.
   sprite generation, presentation tooling
 - Long-form essays on how AI changes the developer job, when they argue from
   evidence rather than vibes
+- Conference talks: Effect Days, ViteConf, Vue.js Amsterdam, AI Engineer;
+  practitioners showing real systems beat keynotes and product launches
+- Podcast episodes with builders (Latent Space, Syntax, The Changelog, The
+  Pragmatic Engineer, How I AI) when the guest or topic touches a line above
 - Talks and posts by the people in people/
 
 ## Show less of

@@ -12,8 +12,12 @@ export interface Candidate {
   discussionUrl?: string;
   publishedAt?: string;
   snippet?: string;
+  /** Running time in minutes, for podcast episodes (itunes:duration). */
+  minutes?: number;
+  /** Preview image, for YouTube videos (media:thumbnail). */
+  thumbnail?: string;
   /** Set when the candidate came from a followed person, topic or source. */
-  follow?: { kind: "person" | "topic" | "source"; ref: string; always: boolean };
+  follow?: { kind: "person" | "topic" | "source" | "channel" | "podcast"; ref: string; always: boolean };
 }
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
@@ -59,7 +63,24 @@ function toIso(date: string | undefined): string | undefined {
 /**
 Items from an RSS 2.0 or Atom document, newest first as the feed lists them.
 */
-export function parseFeed(xml: string): { title: string; url: string; publishedAt?: string; snippet?: string }[] {
+/** itunes:duration as minutes: "1726" (seconds), "34:21" or "1:44:02". */
+export function durationMinutes(value: string | undefined): number | undefined {
+  if (!value || !/^\d+(:\d{1,2}){0,2}$/.test(value.trim())) return undefined;
+  const parts = value.trim().split(":").map(Number);
+  const seconds = parts.length === 1 ? parts[0] : parts.reduce((total, part) => total * 60 + part, 0);
+  return seconds > 0 ? Math.max(1, Math.round(seconds / 60)) : undefined;
+}
+
+export interface FeedEntry {
+  title: string;
+  url: string;
+  publishedAt?: string;
+  snippet?: string;
+  minutes?: number;
+  thumbnail?: string;
+}
+
+export function parseFeed(xml: string): FeedEntry[] {
   const blocks = [...xml.matchAll(/<(item|entry)\b[\s\S]*?<\/\1>/gi)].map(match => match[0]);
   return blocks.flatMap(block => {
     const title = plainText(tag(block, ["title"]) ?? "", 300);
@@ -73,6 +94,8 @@ export function parseFeed(xml: string): { title: string; url: string; publishedA
         url,
         publishedAt: toIso(tag(block, ["pubDate", "published", "updated", "dc:date"])),
         snippet: summary ? plainText(summary) : undefined,
+        minutes: durationMinutes(tag(block, ["itunes:duration"])),
+        thumbnail: block.match(/<media:thumbnail\b[^>]*\burl="([^"]+)"/i)?.[1],
       },
     ];
   });

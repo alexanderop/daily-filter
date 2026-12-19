@@ -25,7 +25,8 @@
     "serve:dist": "node scripts/serve-dist.mjs --port 4398 --base /daily-filter",
     "rate": "tsx agent/rate.ts",
     "people:avatars": "tsx agent/avatars.ts",
-    "people:add": "tsx agent/people-add.ts"
+    "people:add": "tsx agent/people-add.ts",
+    "agent:thumbs": "tsx agent/thumbs.ts"
   },
   "dependencies": {
     "@astrojs/rss": "^4.0.20",

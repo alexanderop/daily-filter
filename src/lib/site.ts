@@ -13,7 +13,10 @@ export interface EditionView {
   date: string;
   scanned: number;
   sourceCount: number;
+  /** Reading time of articles. */
   minutes: number;
+  /** Running time of talks, videos and podcasts. */
+  watchMinutes: number;
   itemCount: number;
   sections: { title: string; items: ItemEntry[] }[];
   following: CollectionEntry<"editions">["data"]["following"];
@@ -83,7 +86,8 @@ function toView(
     date: entry.data.date,
     scanned: entry.data.scanned,
     sourceCount: entry.data.sourceCount,
-    minutes: all.reduce((sum, item) => sum + item.data.minutes, 0),
+    minutes: all.filter(item => item.data.format === "article").reduce((sum, item) => sum + item.data.minutes, 0),
+    watchMinutes: all.filter(item => item.data.format !== "article").reduce((sum, item) => sum + item.data.minutes, 0),
     itemCount: all.length,
     sections,
     following: entry.data.following,

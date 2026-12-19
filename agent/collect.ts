@@ -1,0 +1,189 @@
+/**
+Step 1 of the daily run: fetch every source and write .cache/candidates.json.
+The agent then reads that file instead of browsing, which keeps the run cheap
+and repeatable. Usage: pnpm agent:collect [--hours 36]
+*/
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { z } from "zod";
+import { itemSchema, personSchema, topicSchema, type Feed } from "@lib/schema";
+import { tryCatch } from "@utils/tryCatch";
+import { CONTENT_DIR, loadDir } from "./lib/content";
+import {
+  blueskyCandidates,
+  hnCandidates,
+  mergeCandidates,
+  normalizeUrl,
+  parseFeed,
+  redditCandidates,
+  type BlueskyFeedEntry,
+  type Candidate,
+  type HnHit,
+  type RedditPost,
+} from "./lib/parse";
+
+const USER_AGENT = "daily-filter/0.1 (personal reading digest)";
+const TIMEOUT_MS = 15_000;
+const CONCURRENCY = 6;
+
+const sourcesFile = z.object({
+  windowHours: z.number().positive(),
+  hackerNews: z.object({ frontPage: z.boolean(), minPoints: z.number() }),
+  subreddits: z.array(z.string()),
+});
+
+interface Job {
+  label: string;
+  run: () => Promise<Candidate[]>;
+}
+
+async function getText(url: string, init: RequestInit = {}): Promise<string> {
+  const response = await fetch(url, {
+    ...init,
+    headers: { "User-Agent": USER_AGENT, ...init.headers },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!response.ok) throw new Error(`${response.status} ${response.statusText} for ${url}`);
+  return response.text();
+}
+
+const getJson = async (url: string, init?: RequestInit): Promise<unknown> => JSON.parse(await getText(url, init));
+
+const hnSearch = (params: Record<string, string>) =>
+  `https://hn.algolia.com/api/v1/search?${new URLSearchParams({ hitsPerPage: "60", ...params })}`;
+
+const hits = (body: unknown) => z.object({ hits: z.array(z.custom<HnHit>()) }).parse(body).hits;
+
+let redditToken: Promise<string | null> | undefined;
+
+/** Reddit refuses anonymous API calls; an app-only OAuth token works. */
+function reddit(): Promise<string | null> {
+  redditToken ??= (async () => {
+    const id = process.env.REDDIT_CLIENT_ID;
+    const secret = process.env.REDDIT_CLIENT_SECRET;
+    if (!id || !secret) return null;
+    const body = await getJson("https://www.reddit.com/api/v1/access_token", {
+      method: "POST",
+      headers: {
+        Authorization: `Basic ${Buffer.from(`${id}:${secret}`).toString("base64")}`,
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: "grant_type=client_credentials",
+    });
+    return z.object({ access_token: z.string() }).parse(body).access_token;
+  })();
+  return redditToken;
+}
+
+async function redditTop(subreddit: string): Promise<Candidate[]> {
+  const token = await reddit();
+  if (!token) throw new Error("skipped: set REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET");
+  const body = await getJson(`https://oauth.reddit.com/r/${subreddit}/top?t=day&limit=25`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const posts = z.object({ data: z.object({ children: z.array(z.custom<RedditPost>()) }) }).parse(body);
+  return redditCandidates(posts.data.children, subreddit);
+}
+
+function feedJob(feed: Feed, name: string, since: Date): Job {
+  const unix = String(Math.floor(since.getTime() / 1000));
+  if (feed.kind === "rss")
+    return {
+      label: `${name} (RSS)`,
+      run: async () =>
+        parseFeed(await getText(feed.url)).map(entry => ({ ...entry, source: `${name} (RSS)` })),
+    };
+  if (feed.kind === "bluesky")
+    return {
+      label: `${name} (Bluesky)`,
+      run: async () => {
+        const url = `https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?${new URLSearchParams({ actor: feed.handle, limit: "30", filter: "posts_no_replies" })}`;
+        const body = z.object({ feed: z.array(z.custom<BlueskyFeedEntry>()) }).parse(await getJson(url));
+        return blueskyCandidates(body.feed, `${name} (Bluesky)`);
+      },
+    };
+  if (feed.kind === "reddit") return { label: `r/${feed.subreddit}`, run: () => redditTop(feed.subreddit) };
+  return {
+    label: `HN mentions: ${feed.query}`,
+    run: async () =>
+      hnCandidates(
+        hits(await getJson(hnSearch({ query: `"${feed.query}"`, tags: "story", numericFilters: `created_at_i>${unix}` }))),
+        `HN mention of ${name}`
+      ),
+  };
+}
+
+async function runAll(jobs: Job[]) {
+  const results: { label: string; candidates: Candidate[]; error?: string }[] = [];
+  const queue = [...jobs];
+  const worker = async () => {
+    for (let job = queue.shift(); job; job = queue.shift()) {
+      const [error, candidates] = await tryCatch(job.run());
+      results.push({ label: job.label, candidates: candidates ?? [], error: error?.message });
+    }
+  };
+  await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+  return results;
+}
+
+async function main() {
+  const flag = process.argv.indexOf("--hours");
+  const config = sourcesFile.parse(JSON.parse(await readFile(join(import.meta.dirname, "sources.json"), "utf8")));
+  const hours = flag > -1 ? Number(process.argv[flag + 1]) : config.windowHours;
+  const since = new Date(Date.now() - hours * 3_600_000);
+  const unix = String(Math.floor(since.getTime() / 1000));
+
+  const [people, topics, items] = await Promise.all([
+    loadDir("people", personSchema),
+    loadDir("topics", topicSchema),
+    loadDir("items", itemSchema),
+  ]);
+  const seen = new Set(items.entries.map(item => normalizeUrl(item.data.url)));
+
+  const jobs: Job[] = [];
+  if (config.hackerNews.frontPage)
+    jobs.push({ label: "HN front page", run: async () => hnCandidates(hits(await getJson(hnSearch({ tags: "front_page" })))) });
+  jobs.push({
+    label: "HN top stories",
+    run: async () =>
+      hnCandidates(
+        hits(await getJson(hnSearch({ tags: "story", numericFilters: `points>${config.hackerNews.minPoints},created_at_i>${unix}` })))
+      ),
+  });
+  for (const subreddit of config.subreddits) jobs.push({ label: `r/${subreddit}`, run: () => redditTop(subreddit) });
+
+  const follows = [
+    ...people.entries.map(entry => ({ entry, kind: "person" as const, always: false })),
+    ...topics.entries.map(entry => ({ entry, kind: entry.data.kind, always: entry.data.always })),
+  ];
+  for (const { entry, kind, always } of follows) {
+    for (const feed of entry.data.feeds) {
+      const job = feedJob(feed, entry.data.name, since);
+      jobs.push({
+        label: job.label,
+        run: async () => (await job.run()).map(candidate => ({ ...candidate, follow: { kind, ref: entry.id, always } })),
+      });
+    }
+  }
+
+  const results = await runAll(jobs);
+  const candidates = mergeCandidates(results.flatMap(result => result.candidates), seen, since);
+  const output = {
+    generatedAt: new Date().toISOString(),
+    since: since.toISOString(),
+    scanned: results.reduce((sum, result) => sum + result.candidates.length, 0),
+    sourceCount: results.filter(result => !result.error).length,
+    errors: results.filter(result => result.error).map(({ label, error }) => ({ source: label, error })),
+    candidates,
+  };
+  await mkdir(join(CONTENT_DIR, "..", ".cache"), { recursive: true });
+  await writeFile(join(CONTENT_DIR, "..", ".cache", "candidates.json"), `${JSON.stringify(output, null, 2)}\n`);
+
+  console.log(`Scanned ${output.scanned} links from ${output.sourceCount} sources since ${output.since}.`);
+  console.log(`${candidates.length} new candidates (${candidates.filter(c => c.follow).length} from follows) → .cache/candidates.json`);
+  for (const { source, error } of output.errors) console.log(`  ! ${source}: ${error}`);
+  const problems = [...people.problems, ...topics.problems, ...items.problems];
+  for (const problem of problems) console.log(`  ! ${problem}`);
+}
+
+await main();

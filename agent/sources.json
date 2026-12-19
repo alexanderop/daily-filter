@@ -1,0 +1,6 @@
+{
+  "$comment": "General sources. Per-person and per-topic feeds live in content/people and content/topics.",
+  "windowHours": 36,
+  "hackerNews": { "frontPage": true, "minPoints": 100 },
+  "subreddits": ["programming", "vuejs", "LocalLLaMA", "ClaudeAI"]
+}

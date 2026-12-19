@@ -1,0 +1,16 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    "paths": {
+      "@components/*": ["./src/components/*"],
+      "@features/*": ["./src/features/*"],
+      "@layouts/*": ["./src/layouts/*"],
+      "@lib/*": ["./src/lib/*"],
+      "@styles/*": ["./src/styles/*"],
+      "@utils/*": ["./src/utils/*"]
+    },
+    "types": ["node", "vitest/globals", "vitest/browser"]
+  },
+  "include": [".astro/types.d.ts", "src/**/*", "tests/**/*.ts", "agent/**/*.ts"],
+  "exclude": ["dist", "node_modules"]
+}

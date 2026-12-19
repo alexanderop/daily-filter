@@ -1,0 +1,28 @@
+---
+import { withBase } from "@lib/paths";
+import type { GetStaticPaths } from "astro";
+import Layout from "@layouts/Layout.astro";
+import Edition from "@features/edition/components/Edition.astro";
+import { formatDay, loadSite } from "@lib/site";
+
+export const getStaticPaths = (async () => {
+  const site = await loadSite();
+  return site.editions.map((edition, index) => ({
+    params: { date: edition.date },
+    props: { index },
+  }));
+}) satisfies GetStaticPaths;
+
+const site = await loadSite();
+const { index } = Astro.props;
+const edition = site.editions[index];
+---
+
+<Layout title={formatDay(edition.date)} markdown={withBase(`/editions/${edition.date}.md`)}>
+  <Edition
+    edition={edition}
+    site={site}
+    previous={site.editions[index + 1]?.date}
+    next={site.editions[index - 1]?.date}
+  />
+</Layout>

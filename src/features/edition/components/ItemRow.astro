@@ -1,0 +1,125 @@
+---
+import { withBase } from "@lib/paths";
+import { render } from "astro:content";
+import { domainOf, type ItemEntry } from "@lib/site";
+import type { Rating } from "@lib/schema";
+import RateScore from "./RateScore.vue";
+
+interface Props {
+  item: ItemEntry;
+  number: number;
+  date: string;
+  personName?: string;
+  saved?: Rating;
+}
+
+const { item, number, date, personName, saved } = Astro.props;
+const { Content } = await render(item);
+const { data } = item;
+---
+
+<li class="item" data-item-row={item.id} id={item.id}>
+  <span class="n">{number}.</span>
+  <div class="body">
+    <h3>
+      <a href={data.url} data-item-link={item.id}>{data.title}</a>{" "}
+      <span class="domain">({domainOf(data.url)})</span>
+    </h3>
+    <div class="meta">
+      {personName && data.person && <span>from <a href={withBase(`/people/${data.person}/`)}><strong>{personName}</strong></a></span>}
+      {data.sources.map(source => (
+        source.url ? <a class="chip" href={source.url}>{source.name}{source.detail && ` ${source.detail}`}</a>
+          : <span class="chip">{source.name}{source.detail && ` ${source.detail}`}</span>
+      ))}
+      <span>{data.minutes} min</span>
+      {data.tags.map(tag => <span>#{tag}</span>)}
+    </div>
+    <p class="why"><b>Why you:</b> {data.why}</p>
+    <details>
+      <summary>Summary</summary>
+      <div class="summary"><Content /></div>
+    </details>
+  </div>
+  <div class="actions">
+    <RateScore client:idle date={date} item={item.id} title={data.title} saved={saved} />
+  </div>
+</li>
+
+<style>
+  .item {
+    display: grid;
+    grid-template-columns: 2.2em minmax(0, 1fr) auto;
+    gap: 0.25rem 0.625rem;
+    padding: 1rem 0;
+    border-top: 1px solid var(--color-border);
+  }
+  .n {
+    color: var(--color-muted-foreground);
+    font: 0.95rem var(--font-mono);
+    padding-top: 0.2rem;
+  }
+  h3 {
+    margin: 0;
+    font-size: 1.125rem;
+    line-height: 1.35;
+  }
+  h3 a {
+    text-decoration: none;
+  }
+  h3 a:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--color-primary);
+  }
+  [data-read] h3 a {
+    color: var(--color-muted-foreground);
+  }
+  .domain {
+    color: var(--color-muted-foreground);
+    font-weight: 400;
+    font-size: 0.875rem;
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    margin-top: 0.25rem;
+    font-size: 0.875rem;
+    color: var(--color-muted-foreground);
+  }
+  .meta a {
+    text-decoration: none;
+  }
+  .chip {
+    background: var(--color-surface-muted);
+    color: var(--color-foreground);
+    border-radius: 4px;
+    padding: 0 0.4rem;
+    font-size: 0.8rem;
+  }
+  .why {
+    margin: 0.5rem 0 0;
+  }
+  .why b {
+    color: var(--color-primary);
+  }
+  details {
+    margin-top: 0.25rem;
+  }
+  summary {
+    cursor: pointer;
+    color: var(--color-muted-foreground);
+    font-size: 0.875rem;
+    padding: 0.25rem 0;
+  }
+  .summary :global(p) {
+    margin: 0.4rem 0;
+  }
+  @media (max-width: 600px) {
+    .item {
+      grid-template-columns: 1.8em minmax(0, 1fr);
+    }
+    .actions {
+      grid-column: 2;
+    }
+  }
+</style>

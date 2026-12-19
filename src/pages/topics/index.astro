@@ -1,0 +1,27 @@
+---
+import { withBase } from "@lib/paths";
+import Layout from "@layouts/Layout.astro";
+import FollowCard from "@features/follows/components/FollowCard.astro";
+import { loadSite } from "@lib/site";
+
+const site = await loadSite();
+const today = site.editions[0]?.date ?? new Date().toISOString().slice(0, 10);
+---
+
+<Layout title="Topics">
+  <h1 class="page-title">Topics</h1>
+  <p class="lead">Topics I follow and sources that are always included. The agent rewrites each “Now” line every morning from everything it scanned, whether or not an item made the ten.</p>
+  <ul class="list">
+    {site.topics.map(topic => (
+      <FollowCard
+        href={withBase(`/topics/${topic.id}/`)}
+        name={topic.data.name}
+        feeds={topic.data.feeds}
+        now={topic.data.now}
+        activity={topic.data.activity}
+        badge={topic.data.always ? "always included" : topic.data.kind}
+        today={today}
+      />
+    ))}
+  </ul>
+</Layout>

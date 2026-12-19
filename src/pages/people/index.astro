@@ -1,0 +1,29 @@
+---
+import { withBase } from "@lib/paths";
+import Layout from "@layouts/Layout.astro";
+import FollowCard from "@features/follows/components/FollowCard.astro";
+import { scoreOf } from "@lib/rules";
+import { loadSite } from "@lib/site";
+
+const site = await loadSite();
+const today = site.editions[0]?.date ?? new Date().toISOString().slice(0, 10);
+const itemsBy = (person: string) => [...site.items.values()].filter(item => item.data.person === person).map(item => item.id);
+---
+
+<Layout title="People">
+  <h1 class="page-title">People</h1>
+  <p class="lead">What the people I follow are doing. Each morning the agent rewrites every “Now” line from their recent posts, releases and talks. The bar shows my average score for their items.</p>
+  <ul class="list">
+    {site.people.map(person => (
+      <FollowCard
+        href={withBase(`/people/${person.id}/`)}
+        name={person.data.name}
+        feeds={person.data.feeds}
+        now={person.data.now}
+        activity={person.data.activity}
+        score={scoreOf(itemsBy(person.id), site.ratings)}
+        today={today}
+      />
+    ))}
+  </ul>
+</Layout>

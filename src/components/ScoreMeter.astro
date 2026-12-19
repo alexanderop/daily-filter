@@ -1,0 +1,37 @@
+---
+import { average } from "@lib/rules";
+
+interface Props {
+  total: number;
+  rated: number;
+}
+
+const { total, rated } = Astro.props;
+const avg = average({ total, rated });
+---
+
+<div class="score">
+  {avg === null ? (
+    <small>not rated yet</small>
+  ) : (
+    <>
+      <div class="meter" aria-hidden="true"><span style={`width:${avg * 10}%`} /></div>
+      <small><strong>{avg.toFixed(1)}</strong> / 10 · {rated} rated</small>
+    </>
+  )}
+</div>
+
+<style>
+  .score {
+    width: 8rem;
+    display: grid;
+    gap: 0.25rem;
+  }
+  small {
+    color: var(--color-muted-foreground);
+    font-size: 0.8rem;
+  }
+  strong {
+    color: var(--color-foreground);
+  }
+</style>

@@ -1,0 +1,109 @@
+import { z } from "zod";
+
+/**
+Shapes of everything under `content/`. The site build (content.config.ts) and
+the daily agent (agent/validate.ts) both parse with these, so a file the agent
+writes either builds or fails validation before it is committed.
+*/
+
+export const MAX_ITEMS = 10;
+
+export const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "lowercase-kebab-case id");
+
+/**
+YAML turns an unquoted 2026-12-19 into a Date; keep dates as plain day strings.
+*/
+export const isoDate = z.preprocess(
+  value => (value instanceof Date ? value.toISOString().slice(0, 10) : value),
+  z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD")
+);
+
+export const feedSchema = z.discriminatedUnion("kind", [
+  /** RSS or Atom: blogs, GitHub releases (…/releases.atom), YouTube channels. */
+  z.object({ kind: z.literal("rss"), url: z.url() }),
+  z.object({ kind: z.literal("bluesky"), handle: z.string().min(1) }),
+  z.object({ kind: z.literal("reddit"), subreddit: z.string().regex(/^\w+$/) }),
+  /** Hacker News stories matching a phrase, e.g. a person's name. */
+  z.object({ kind: z.literal("hn-search"), query: z.string().min(1) }),
+]);
+export type Feed = z.infer<typeof feedSchema>;
+
+export const activitySchema = z.object({
+  date: isoDate,
+  text: z.string().min(1),
+  kind: z.string().min(1),
+  url: z.url().optional(),
+});
+export type Activity = z.infer<typeof activitySchema>;
+
+export const personSchema = z.object({
+  name: z.string().min(1),
+  feeds: z.array(feedSchema).default([]),
+  /** One sentence the agent rewrites each run: what they are doing lately. */
+  now: z.string().default(""),
+  updated: isoDate.optional(),
+  activity: z.array(activitySchema).default([]),
+});
+export type Person = z.infer<typeof personSchema>;
+
+export const topicSchema = personSchema.extend({
+  /** `source`: one publication; `topic`: a subject followed across sources. */
+  kind: z.enum(["topic", "source"]),
+  /** Every new post goes into Following, unfiltered. */
+  always: z.boolean().default(false),
+  keywords: z.array(z.string()).default([]),
+});
+export type Topic = z.infer<typeof topicSchema>;
+
+export const itemSchema = z.object({
+  title: z.string().min(1),
+  url: z.url(),
+  /** The edition this item first appeared in. */
+  date: isoDate,
+  sources: z
+    .array(z.object({ name: z.string().min(1), detail: z.string().optional(), url: z.url().optional() }))
+    .min(1),
+  person: slug.optional(),
+  topics: z.array(slug).default([]),
+  tags: z.array(z.string()).default([]),
+  minutes: z.number().int().positive(),
+  /** Why the agent thinks this matters to the reader, in one sentence. */
+  why: z.string().min(1),
+});
+export type Item = z.infer<typeof itemSchema>;
+
+export const followingSchema = z.object({
+  ref: slug,
+  kind: z.enum(["person", "topic", "source"]),
+  text: z.string().min(1),
+  label: z.string().min(1),
+  url: z.url().optional(),
+});
+export type Following = z.infer<typeof followingSchema>;
+
+export const editionSchema = z.object({
+  date: isoDate,
+  scanned: z.number().int().nonnegative(),
+  sourceCount: z.number().int().nonnegative(),
+  sections: z.array(z.object({ title: z.string().min(1), items: z.array(slug).min(1) })).min(1),
+  following: z.array(followingSchema).default([]),
+});
+export type Edition = z.infer<typeof editionSchema>;
+
+export const tasteLogSchema = z.object({
+  date: isoDate,
+  summary: z.string().min(1),
+});
+
+/** IMDb-style score: 0 = should not have been picked, 10 = exactly what I want. */
+export const MAX_SCORE = 10;
+export const rating = z.number().int().min(0).max(MAX_SCORE);
+export type Rating = z.infer<typeof rating>;
+
+export const feedbackLine = z.object({
+  date: isoDate,
+  item: slug,
+  rating,
+  at: z.string(),
+});
+export type FeedbackLine = z.infer<typeof feedbackLine>;

@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+import { blueskyCandidates, mergeCandidates, normalizeUrl, parseFeed, type Candidate } from "./parse";
+
+const RSS = `<?xml version="1.0"?><rss version="2.0"><channel><title>claude.dev Blog</title>
+<item><title><![CDATA[Rethinking Claude Code &amp; you]]></title>
+<link>https://claude.dev/blog/rethinking/</link>
+<pubDate>Wed, 16 Dec 2026 12:00:00 GMT</pubDate>
+<description><![CDATA[<p>Our best practices moved <b>from the prompt</b> to your setup.</p>]]></description></item>
+</channel></rss>`;
+
+const ATOM = `<feed xmlns="http://www.w3.org/2005/Atom">
+<entry><id>tag:github.com,2008:Repository/1/v3.6.0-rc.20</id>
+<updated>2026-12-18T08:34:19Z</updated>
+<link rel="alternate" type="text/html" href="https://github.com/vuejs/core/releases/tag/v3.6.0-rc.20"/>
+<title>v3.6.0-rc.20</title><content type="html">&lt;p&gt;See CHANGELOG&lt;/p&gt;</content></entry>
+</feed>`;
+
+describe("parseFeed", () => {
+  it("reads RSS items with CDATA and entities", () => {
+    expect(parseFeed(RSS)).toEqual([
+      {
+        title: "Rethinking Claude Code & you",
+        url: "https://claude.dev/blog/rethinking/",
+        publishedAt: "2026-12-16T12:00:00.000Z",
+        snippet: "Our best practices moved from the prompt to your setup.",
+      },
+    ]);
+  });
+
+  it("reads Atom entries and their alternate link", () => {
+    expect(parseFeed(ATOM)).toMatchObject([
+      { title: "v3.6.0-rc.20", url: "https://github.com/vuejs/core/releases/tag/v3.6.0-rc.20", snippet: "See CHANGELOG" },
+    ]);
+  });
+});
+
+const blueskyPost = (rkey: string, extra: object = {}) => ({
+  post: {
+    uri: `at://did:plc:x/app.bsky.feed.post/${rkey}`,
+    author: { handle: "danielroe.dev" },
+    record: { text: "worth reading", createdAt: "2026-12-18T10:00:00Z" },
+    ...extra,
+  },
+});
+
+it("uses a shared link as the Bluesky candidate and drops reposts", () => {
+  const candidates = blueskyCandidates(
+    [
+      blueskyPost("own"),
+      blueskyPost("link", { embed: { external: { uri: "https://roe.dev/blog/x", title: "A post" } } }),
+      { ...blueskyPost("repost"), reason: { $type: "repost" } },
+    ],
+    "Daniel Roe (Bluesky)"
+  );
+  expect(candidates.map(candidate => [candidate.url, candidate.title])).toEqual([
+    ["https://bsky.app/profile/danielroe.dev/post/own", "worth reading"],
+    ["https://roe.dev/blog/x", "A post"],
+  ]);
+});
+
+describe("mergeCandidates", () => {
+  const since = new Date("2026-12-18T00:00:00Z");
+  const hn: Candidate = { url: "https://www.example.com/post/?utm_source=hn#top", title: "Post", source: "HN", detail: "500 points", publishedAt: "2026-12-18T09:00:00Z" };
+  const rss: Candidate = { url: "https://example.com/post", title: "Post", source: "Example (RSS)", publishedAt: "2026-12-18T08:00:00Z", follow: { kind: "person", ref: "someone", always: false } };
+
+  it("merges the same link from two sources and keeps who it came from", () => {
+    expect(mergeCandidates([hn, hn, rss], new Set(), since)).toEqual([
+      { ...hn, source: "HN + Example (RSS)", follow: rss.follow },
+    ]);
+  });
+
+  it("drops links that already ran and posts older than the window", () => {
+    const old = { ...rss, url: "https://example.com/old", publishedAt: "2026-12-01T00:00:00Z" };
+    expect(mergeCandidates([hn, old], new Set([normalizeUrl("https://example.com/post")]), since)).toEqual([]);
+  });
+});

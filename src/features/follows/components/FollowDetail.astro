@@ -1,0 +1,61 @@
+---
+import { withBase } from "@lib/paths";
+import ActivityList from "@components/ActivityList.astro";
+import ScoreMeter from "@components/ScoreMeter.astro";
+import { domainOf, formatDay, type ItemEntry } from "@lib/site";
+import type { Feed } from "@lib/schema";
+import { feedLabel } from "../feeds";
+
+interface Props {
+  name: string;
+  kindLabel: string;
+  feeds: Feed[];
+  now: string;
+  updated?: string;
+  activity: { date: string; text: string; kind: string; url?: string }[];
+  items: ItemEntry[];
+  score?: { total: number; rated: number };
+}
+
+const { name, kindLabel, feeds, now, updated, activity, items, score } = Astro.props;
+const feedHref = (feed: Feed) => {
+  if (feed.kind === "rss") return feed.url;
+  if (feed.kind === "bluesky") return `https://bsky.app/profile/${feed.handle}`;
+  if (feed.kind === "reddit") return `https://www.reddit.com/r/${feed.subreddit}/`;
+  return `https://hn.algolia.com/?q=${encodeURIComponent(feed.query)}`;
+};
+---
+
+<h1 class="page-title">{name}</h1>
+<p class="lead">{kindLabel}{updated && ` · updated ${formatDay(updated, "short")}`}</p>
+<p class="now"><b>Now:</b> {now || "Nothing collected yet."}</p>
+{score && <ScoreMeter {...score} />}
+
+<h2 class="section-label">Recent activity</h2>
+{activity.length ? <ActivityList activity={activity} /> : <p class="muted">No activity collected yet.</p>}
+
+<h2 class="section-label">In editions</h2>
+{items.length ? (
+  <ul class="list">
+    {items.map(item => (
+      <li>
+        <a href={item.data.url}>{item.data.title}</a> <span class="muted">({domainOf(item.data.url)})</span>
+        <div class="muted"><a href={withBase(`/editions/${item.data.date}/#${item.id}`)}>{formatDay(item.data.date, "short")}</a></div>
+      </li>
+    ))}
+  </ul>
+) : <p class="muted">Nothing has made an edition yet.</p>}
+
+<h2 class="section-label">Feeds the agent reads</h2>
+<ul>
+  {feeds.map(feed => <li><a href={feedHref(feed)}>{feedLabel(feed)}</a></li>)}
+</ul>
+
+<style>
+  .now b {
+    color: var(--color-primary);
+  }
+  .muted {
+    font-size: 0.9rem;
+  }
+</style>

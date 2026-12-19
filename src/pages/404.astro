@@ -1,0 +1,9 @@
+---
+import { withBase } from "@lib/paths";
+import Layout from "@layouts/Layout.astro";
+---
+
+<Layout title="Not found">
+  <h1 class="page-title">Not found</h1>
+  <p class="lead">That page does not exist. <a href={withBase("/")}>Read today's edition</a>.</p>
+</Layout>

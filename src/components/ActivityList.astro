@@ -1,0 +1,51 @@
+---
+interface Props {
+  activity: { date: string; text: string; kind: string; url?: string }[];
+  limit?: number;
+}
+
+const { activity, limit } = Astro.props;
+const shown = [...activity].sort((a, b) => b.date.localeCompare(a.date)).slice(0, limit);
+const short = (date: string) =>
+  new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "short" }).format(new Date(`${date}T00:00:00Z`));
+---
+
+{shown.length > 0 && (
+  <ul class="timeline">
+    {shown.map(entry => (
+      <li>
+        <time datetime={entry.date}>{short(entry.date)}</time>
+        <span>
+          {entry.url ? <a href={entry.url}>{entry.text}</a> : entry.text}
+          <span class="kind">{entry.kind}</span>
+        </span>
+      </li>
+    ))}
+  </ul>
+)}
+
+<style>
+  .timeline {
+    list-style: none;
+    padding: 0;
+    margin: 0.5rem 0 0;
+    font-size: 0.9rem;
+  }
+  .timeline li {
+    display: grid;
+    grid-template-columns: 4.5em minmax(0, 1fr);
+    gap: 0.5rem;
+    padding: 0.15rem 0;
+  }
+  time,
+  .kind {
+    color: var(--color-muted-foreground);
+  }
+  .kind {
+    margin-left: 0.4rem;
+    font-size: 0.75rem;
+  }
+  a {
+    text-decoration-color: var(--color-border);
+  }
+</style>

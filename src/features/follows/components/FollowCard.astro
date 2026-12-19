@@ -1,0 +1,73 @@
+---
+import ActivityList from "@components/ActivityList.astro";
+import ScoreMeter from "@components/ScoreMeter.astro";
+import type { Feed } from "@lib/schema";
+import { feedLabel, isQuiet } from "../feeds";
+
+interface Props {
+  href: string;
+  name: string;
+  feeds: Feed[];
+  now: string;
+  activity: { date: string; text: string; kind: string; url?: string }[];
+  score?: { total: number; rated: number };
+  badge?: string;
+  today: string;
+}
+
+const { href, name, feeds, now, activity, score, badge, today } = Astro.props;
+const quiet = isQuiet(activity, today);
+---
+
+<li class:list={["card", { quiet }]}>
+  <div class="top">
+    <div>
+      <a class="name" href={href}>{name}</a>
+      {badge && <span class="badge">{badge}</span>}
+      <div class="feeds">{feeds.map(feedLabel).join(" · ") || "No feeds yet"}</div>
+    </div>
+    {score && <ScoreMeter {...score} />}
+  </div>
+  <p class="now"><b>Now:</b> {now || "Nothing collected yet."}{quiet && " Quiet for 3 weeks or more."}</p>
+  <ActivityList activity={activity} limit={3} />
+</li>
+
+<style>
+  .top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.75rem;
+    align-items: center;
+  }
+  .name {
+    font-weight: 600;
+    font-size: 1.05rem;
+    text-decoration: none;
+  }
+  .name:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--color-primary);
+  }
+  .badge {
+    margin-left: 0.5rem;
+    font-size: 0.75rem;
+    background: var(--color-primary);
+    color: var(--color-primary-foreground);
+    border-radius: 4px;
+    padding: 0.05rem 0.4rem;
+    font-weight: 600;
+  }
+  .feeds {
+    color: var(--color-muted-foreground);
+    font-size: 0.875rem;
+  }
+  .now {
+    margin: 0.5rem 0 0.25rem;
+  }
+  .now b {
+    color: var(--color-primary);
+  }
+  .quiet {
+    opacity: 0.65;
+  }
+</style>

@@ -1,0 +1,139 @@
+---
+import { withBase } from "@lib/paths";
+import "@styles/global.css";
+
+interface Props {
+  title: string;
+  description?: string;
+  /** Markdown twin of this page, advertised to agents. */
+  markdown?: string;
+}
+
+const { title, description = "Ten links a day, picked by an agent that learns my taste.", markdown } = Astro.props;
+const path = Astro.url.pathname;
+const nav = [
+  { href: "/", label: "Today" },
+  { href: "/archive/", label: "Archive" },
+  { href: "/people/", label: "People" },
+  { href: "/topics/", label: "Topics" },
+  { href: "/taste/", label: "Taste" },
+  { href: "/how/", label: "How it works" },
+];
+const home = withBase("/");
+const current = (href: string) => {
+  const target = withBase(href);
+  return href === "/" ? path === home || path === home.replace(/\/$/, "") : path.startsWith(target);
+};
+const fullTitle = title === "daily.filter" ? title : `${title} · daily.filter`;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="alternate" type="application/rss+xml" title="daily.filter" href={withBase("/rss.xml")} />
+    <link rel="alternate" type="text/plain" title="llms.txt" href={withBase("/llms.txt")} />
+    {markdown && <link rel="alternate" type="text/markdown" href={markdown} />}
+    <link rel="icon" href={withBase("/favicon.svg")} type="image/svg+xml" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="container bar">
+        <a class="logo" href={withBase("/")}>daily<b>.</b>filter</a>
+        <nav aria-label="Main">
+          {nav.map(link => (
+            <a href={withBase(link.href)} aria-current={current(link.href) ? "page" : undefined}>
+              {link.label}
+            </a>
+          ))}
+        </nav>
+      </div>
+    </header>
+    <main id="main" class="container">
+      <slot />
+    </main>
+    <footer class="container site-footer">
+      <span>An agent reads the internet each morning so I read it once a day.</span>
+      <span><a href={withBase("/llms.txt")}>llms.txt</a> · <a href={withBase("/rss.xml")}>RSS</a> · <a href={withBase("/admin/")}>Admin</a></span>
+    </footer>
+  </body>
+</html>
+
+<style>
+  .skip {
+    position: absolute;
+    left: -999px;
+  }
+  .skip:focus {
+    left: 1rem;
+    top: 1rem;
+    z-index: 10;
+    background: var(--color-primary);
+    color: var(--color-primary-foreground);
+    padding: 0.5rem 1rem;
+  }
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: var(--color-background);
+    border-bottom: 1px solid var(--color-border);
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-height: 3.75rem;
+    flex-wrap: wrap;
+  }
+  .logo {
+    font-weight: 700;
+    font-size: 1.25rem;
+    text-decoration: none;
+  }
+  .logo b {
+    color: var(--color-primary);
+  }
+  nav {
+    display: flex;
+    gap: 0.25rem;
+    overflow-x: auto;
+    flex: 1;
+  }
+  nav a {
+    flex: none;
+    text-decoration: none;
+    color: var(--color-muted-foreground);
+    padding: 0.6rem 0.6rem;
+    font-weight: 600;
+  }
+  nav a[aria-current="page"] {
+    color: var(--color-foreground);
+    text-decoration: underline;
+    text-decoration-color: var(--color-primary);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+  }
+  .site-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding-block: 2rem 6rem;
+    color: var(--color-muted-foreground);
+    font-size: 0.9rem;
+    border-top: 1px solid var(--color-border);
+    margin-top: 3rem;
+  }
+  @media (max-width: 600px) {
+    nav {
+      flex-basis: 100%;
+      order: 3;
+      margin-inline: -0.6rem;
+    }
+  }
+</style>

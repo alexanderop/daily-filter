@@ -1,0 +1,10 @@
+---
+import Layout from "@layouts/Layout.astro";
+import AdminPanel from "@features/admin/components/AdminPanel.vue";
+---
+
+<Layout title="Admin">
+  <h1 class="page-title">Admin</h1>
+  <p class="lead">Only the owner can sign in. Scoring an item never changes the site directly: the next morning’s run reads the scores and updates taste.md.</p>
+  <AdminPanel client:load />
+</Layout>

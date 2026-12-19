@@ -1,0 +1,41 @@
+---
+import { withBase } from "@lib/paths";
+import Layout from "@layouts/Layout.astro";
+import ScoreMeter from "@components/ScoreMeter.astro";
+import { formatDay, loadSite } from "@lib/site";
+
+const site = await loadSite();
+const headline = (titles: string[]) => titles.slice(0, 3).join(" · ");
+---
+
+<Layout title="Archive">
+  <h1 class="page-title">Archive</h1>
+  <p class="lead">One edition per day, never more than ten items. Skip a day and nothing piles up. The bar shows my average score for the items I rated.</p>
+  <ul class="list">
+    {site.editions.map(edition => (
+      <li class="row">
+        <div>
+          <a class="day" href={withBase(`/editions/${edition.date}/`)}>{formatDay(edition.date, "short")}</a>
+          <div class="muted">{headline(edition.sections.flatMap(section => section.items.map(item => item.data.title)))}</div>
+        </div>
+        <ScoreMeter {...edition.score} />
+      </li>
+    ))}
+  </ul>
+</Layout>
+
+<style>
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 1rem;
+    align-items: center;
+  }
+  .day {
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .muted {
+    font-size: 0.9rem;
+  }
+</style>

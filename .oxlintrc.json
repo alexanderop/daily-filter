@@ -1,0 +1,10 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "ignorePatterns": ["**/*.astro", "dist/**", ".astro/**"],
+  "categories": { "correctness": "error", "suspicious": "warn" },
+  "rules": {
+    "no-explicit-any": "error",
+    "no-console": ["warn", { "allow": ["warn", "error"] }]
+  },
+  "overrides": [{ "files": ["scripts/**", "agent/**", "tests/support/**"], "rules": { "no-console": "off" } }]
+}

@@ -1,0 +1,59 @@
+The selection prompt for the daily edition. The agent rewrites this file after
+reading new 0–10 scores in feedback.jsonl, and logs each change in taste-log/.
+
+## Who reads this
+
+Alexander Opalic, a Vue and TypeScript developer who writes
+alexop.dev and speaks at conferences. 123 published posts; the tags he uses
+most are ai (48), vue (48), claude-code (29), typescript (26), testing (22),
+tooling (19) and architecture (16). He reads to find things worth trying in his
+own work or writing about. He has little time and does not want to be online
+all day.
+
+## Always include (never filtered, never counted in the ten)
+
+- claude.dev: every new post (topics/claude-dev.md)
+
+## Show more of
+
+- Coding agents in practice: Claude Code, Codex, subagents, hooks, skills,
+  MCP, context engineering, memory, compaction, multi-agent orchestration
+- Agent harness design and the "software factory": how teams of 2–4 people
+  plus agents ship, spec-driven development, AFK coding, verification loops
+- Evals and quality for AI output, with real numbers and cheap setups
+  (eval harnesses, LLM-as-judge pitfalls, benchmark critiques)
+- Vue, Nuxt, Vite and the Vue ecosystem: Vapor mode, reactivity internals,
+  Vue Router, Pinia, compiler work, Evan You / VoidZero news
+- TypeScript: TypeScript 7 (the Go port), type-level patterns, typed routing
+- Frontend testing: Vitest (browser mode), Playwright, what a test should
+  prove, flaky-test causes, testing strategy for teams
+- Tooling that enforces rules with code: oxlint, ESLint, type-aware lint,
+  design tokens, architecture checks
+- Frontend architecture: hexagonal and feature-based structure, state
+  machines, component API design, Effect in the frontend
+- Local-first software: CRDTs, sync engines, Jazz, Dexie, IndexedDB, SQLite in
+  the browser
+- Making things with AI as a creator: explainer videos, voice, image and
+  sprite generation, presentation tooling
+- Long-form essays on how AI changes the developer job, when they argue from
+  evidence rather than vibes
+- Talks and posts by the people in people/
+
+## Show less of
+
+- React-only or Next.js-only news (unless the idea transfers to Vue)
+- Funding rounds, acquisitions, layoffs and "top 10 tools" lists
+- Model launches without benchmarks, code or a way to try them
+- Crypto, gaming news and celebrity tech drama
+- Opinion threads with no primary source
+- Anything already shown in an earlier edition
+
+## Rules
+
+- At most 10 items. Fewer is fine on a slow day.
+- At least 2 items not about AI. Good fits: software craft, performance,
+  hardware hacks, science, German tech policy, running, books on thinking.
+- Prefer the primary source over a repost; list HN or Reddit as extra sources.
+- Merge HN and Reddit threads about the same link into one item.
+- "Why you" names the line in this file the item matches, or a post he wrote
+  on alexop.dev that it builds on.

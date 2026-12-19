@@ -1,0 +1,31 @@
+---
+import type { GetStaticPaths } from "astro";
+import Layout from "@layouts/Layout.astro";
+import FollowDetail from "@features/follows/components/FollowDetail.astro";
+import { scoreOf } from "@lib/rules";
+import { loadSite } from "@lib/site";
+
+export const getStaticPaths = (async () => {
+  const site = await loadSite();
+  return site.people.map(person => ({ params: { slug: person.id }, props: { id: person.id } }));
+}) satisfies GetStaticPaths;
+
+const site = await loadSite();
+const person = site.people.find(entry => entry.id === Astro.props.id)!;
+const items = [...site.items.values()]
+  .filter(item => item.data.person === person.id)
+  .sort((a, b) => b.data.date.localeCompare(a.data.date));
+---
+
+<Layout title={person.data.name}>
+  <FollowDetail
+    name={person.data.name}
+    kindLabel="Person"
+    feeds={person.data.feeds}
+    now={person.data.now}
+    updated={person.data.updated}
+    activity={person.data.activity}
+    items={items}
+    score={scoreOf(items.map(item => item.id), site.ratings)}
+  />
+</Layout>

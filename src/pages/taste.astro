@@ -1,0 +1,80 @@
+---
+import { withBase } from "@lib/paths";
+import { getCollection, render } from "astro:content";
+import Layout from "@layouts/Layout.astro";
+import { Content as Taste } from "../../content/taste.md";
+import { average, editionItemIds, scoreOf, weekOf } from "@lib/rules";
+import { formatDay, loadSite } from "@lib/site";
+
+const site = await loadSite();
+const weeks = new Map<string, string[]>();
+for (const edition of site.editions) {
+  const week = weekOf(edition.date);
+  weeks.set(week, [...(weeks.get(week) ?? []), ...editionItemIds(edition.entry.data)]);
+}
+const rows = [...weeks]
+  .sort(([a], [b]) => a.localeCompare(b))
+  .slice(-8)
+  .map(([week, ids]) => ({ week, avg: average(scoreOf(ids, site.ratings)) }));
+
+const log = (await getCollection("tasteLog")).sort((a, b) => b.data.date.localeCompare(a.data.date)).slice(0, 6);
+const changes = await Promise.all(log.map(async entry => ({ entry, Content: (await render(entry)).Content })));
+---
+
+<Layout title="Taste" markdown={withBase("/taste.md")}>
+  <h1 class="page-title">The agent's taste</h1>
+  <p class="lead">This file is the agent's prompt. Each morning it reads my new scores (0 to 10) and rewrites the file. The weekly average should go up as the file gets better.</p>
+
+  <h2 class="section-label">Average score per week</h2>
+  {rows.some(row => row.avg !== null) ? (
+    <div class="weeks">
+      {rows.map(({ week, avg }) => (
+        <div class="week">
+          <span>{formatDay(week, "short")}</span>
+          <div class="meter" aria-hidden="true"><span style={`width:${(avg ?? 0) * 10}%`} /></div>
+          <strong>{avg === null ? "–" : avg.toFixed(1)}</strong>
+        </div>
+      ))}
+    </div>
+  ) : <p class="muted">No ratings yet. Sign in as admin and rate today's edition.</p>}
+
+  <h2 class="section-label">Recent changes to taste.md</h2>
+  {changes.length ? (
+    <ul class="list">
+      {changes.map(({ entry, Content }) => (
+        <li>
+          <strong>{formatDay(entry.data.date, "short")}</strong> <span class="muted">{entry.data.summary}</span>
+          <div class="change"><Content /></div>
+        </li>
+      ))}
+    </ul>
+  ) : <p class="muted">The agent has not changed the file yet.</p>}
+
+  <h2 class="section-label">taste.md now</h2>
+  <div class="prose taste"><Taste /></div>
+</Layout>
+
+<style>
+  .weeks {
+    display: grid;
+    gap: 0.6rem;
+  }
+  .week {
+    display: grid;
+    grid-template-columns: 7.5em minmax(0, 1fr) 3em;
+    gap: 0.75rem;
+    align-items: center;
+    font-size: 0.9rem;
+  }
+  .week .meter {
+    height: 0.9rem;
+  }
+  .change :global(pre) {
+    margin: 0.5rem 0 0;
+  }
+  .taste {
+    background: var(--color-surface);
+    border-radius: var(--radius-card);
+    padding: 0.25rem 1.25rem;
+  }
+</style>

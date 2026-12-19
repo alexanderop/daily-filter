@@ -1,0 +1,33 @@
+/* Palette and type copied from alexop.dev (blog-astro/src/styles/tokens.css). */
+:root {
+  --ref-ink-950: #212737;
+  --ref-ink-900: #343f60;
+  --ref-ink-700: #2a3147;
+  --ref-ink-600: #3d4769;
+  --ref-ink-400: #a9aebc;
+  --ref-ink-100: #eaedf3;
+  --ref-pink-400: #ff6bed;
+  --ref-pink-300: #ff8cf1;
+  --ref-green-400: #5fe0a0;
+  --ref-red-300: #ff8a80;
+
+  --color-background: var(--ref-ink-950);
+  --color-foreground: var(--ref-ink-100);
+  --color-surface: var(--ref-ink-700);
+  --color-surface-muted: var(--ref-ink-900);
+  --color-border: var(--ref-ink-600);
+  --color-muted-foreground: var(--ref-ink-400);
+  --color-primary: var(--ref-pink-400);
+  --color-primary-hover: var(--ref-pink-300);
+  --color-primary-foreground: var(--ref-ink-950);
+  --color-success: var(--ref-green-400);
+  --color-danger: var(--ref-red-300);
+  --color-focus-ring: var(--ref-pink-400);
+
+  --font-reading: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --container-max-width: 52rem;
+  --radius-card: 0.5rem;
+
+  color-scheme: dark;
+}

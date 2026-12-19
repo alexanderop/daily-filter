@@ -1,0 +1,160 @@
+---
+import { withBase } from "@lib/paths";
+import { render } from "astro:content";
+import { formatDay, type EditionView, type Site } from "@lib/site";
+import ItemRow from "./ItemRow.astro";
+import ReadProgress from "./ReadProgress.vue";
+import SaveBar from "./SaveBar.vue";
+
+interface Props {
+  edition: EditionView;
+  site: Site;
+  /** Older and newer editions for the end-of-page links. */
+  previous?: string;
+  next?: string;
+}
+
+const { edition, site, previous, next } = Astro.props;
+const { Content: Note } = await render(edition.entry);
+const names = new Map([...site.people, ...site.topics].map(entry => [entry.id, entry.data.name]));
+const ids = edition.sections.flatMap(section => section.items.map(item => item.id));
+const hrefFor = (kind: string, ref: string) => withBase(kind === "person" ? `/people/${ref}/` : `/topics/${ref}/`);
+let number = 0;
+---
+
+<section class="hero" aria-labelledby="edition-title">
+  <h1 id="edition-title" class="page-title">{formatDay(edition.date)}</h1>
+  <dl class="stats">
+    <div><dt>items</dt><dd>{edition.itemCount}</dd></div>
+    <div><dt>to read</dt><dd>~{edition.minutes} min</dd></div>
+    <div><dt>scanned</dt><dd>{edition.scanned}</dd></div>
+    <div><dt>sources</dt><dd>{edition.sourceCount}</dd></div>
+  </dl>
+  <ReadProgress client:idle date={edition.date} ids={ids} />
+  <div class="note-body"><Note /></div>
+</section>
+
+{edition.following.length > 0 && (
+  <section aria-labelledby="following-title">
+    <h2 id="following-title" class="section-label">Following since yesterday</h2>
+    <p class="note">Always-include sources, people and topics. Not counted in the {edition.itemCount}.</p>
+    <ul class="following">
+      {edition.following.map(entry => (
+        <li>
+          <a class="who" href={hrefFor(entry.kind, entry.ref)}>{names.get(entry.ref) ?? entry.ref}</a>
+          <span>
+            {entry.url ? <a href={entry.url}>{entry.text}</a> : entry.text}
+            <span class="label">{entry.label}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  </section>
+)}
+
+{edition.sections.map(section => (
+  <section>
+    <h2 class="section-label">{section.title}</h2>
+    <ol class="list items">
+      {section.items.map(item => (
+        <ItemRow
+          item={item}
+          number={++number}
+          date={edition.date}
+          personName={item.data.person ? names.get(item.data.person) : undefined}
+          saved={site.ratings.get(item.id)}
+        />
+      ))}
+    </ol>
+  </section>
+))}
+
+<div class="end">
+  <strong>That's it for today.</strong>
+  <span>
+    {previous && <a href={withBase(`/editions/${previous}/`)}>← Previous edition</a>}
+    {next && <a href={withBase(`/editions/${next}/`)}>Next edition →</a>}
+    <a href={withBase(`/editions/${edition.date}.md`)}>Markdown</a>
+  </span>
+</div>
+
+<SaveBar client:idle date={edition.date} />
+
+<style>
+  .stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    margin: 0;
+  }
+  .stats div {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+  .stats dt {
+    color: var(--color-muted-foreground);
+  }
+  .stats dd {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
+  .note-body :global(p) {
+    color: var(--color-muted-foreground);
+    max-width: 62ch;
+  }
+  .following {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    background: var(--color-surface);
+    border-radius: var(--radius-card);
+  }
+  .following li {
+    display: grid;
+    grid-template-columns: 10em minmax(0, 1fr);
+    gap: 0.25rem 0.75rem;
+    padding: 0.625rem 0.875rem;
+    border-top: 1px solid var(--color-border);
+  }
+  .following li:first-child {
+    border-top: 0;
+  }
+  .following a {
+    text-decoration-color: var(--color-border);
+  }
+  .who {
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .label {
+    margin-left: 0.4rem;
+    font-size: 0.75rem;
+    color: var(--color-muted-foreground);
+  }
+  .items {
+    counter-reset: none;
+  }
+  .end {
+    text-align: center;
+    padding: 2.5rem 0 1rem;
+    color: var(--color-muted-foreground);
+    display: grid;
+    gap: 0.5rem;
+  }
+  .end strong {
+    color: var(--color-foreground);
+    font-size: 1.5rem;
+  }
+  .end span {
+    display: flex;
+    gap: 1.25rem;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  @media (max-width: 600px) {
+    .following li {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

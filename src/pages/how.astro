@@ -1,0 +1,59 @@
+---
+import { withBase } from "@lib/paths";
+import Layout from "@layouts/Layout.astro";
+
+const steps = [
+  ["05:00", "A scheduled cloud agent clones the repo and reads taste.md, people/, topics/ and new lines in feedback.jsonl."],
+  ["Collect", "pnpm agent:collect fetches the Hacker News front page, name searches on Hacker News, subreddits, RSS and Atom feeds (blogs, GitHub releases, YouTube) and Bluesky. It drops links that already appeared."],
+  ["Pick ten", "The agent scores the candidates against taste.md, keeps at most ten, writes a summary and a “why you” line for each, and fills in Following for people, topics and always-included sources."],
+  ["Learn", "It compares my ratings with taste.md, rewrites the file, and logs what changed in taste-log/."],
+  ["Commit", "pnpm agent:validate and a build must pass. Then it pushes to main and GitHub Pages deploys."],
+  ["Read", "I read the edition once. In admin mode I score items from 0 to 10, and Save commits to feedback.jsonl straight from the browser."],
+];
+---
+
+<Layout title="How it works">
+  <h1 class="page-title">How it works</h1>
+  <p class="lead">No server runs all day. An agent runs once each morning, and my ratings go back into the repository as commits.</p>
+  <ol class="steps">
+    {steps.map(([label, text]) => <li><b>{label}</b><span>{text}</span></li>)}
+  </ol>
+  <h2 class="section-label">Repository</h2>
+  <pre>{`content/editions/2026-12-19.md   the day's picks, in order, plus Following
+content/items/<id>.md            one link: sources, why, summary
+content/people/<id>.md           a person: feeds, “now”, activity
+content/topics/<id>.md           a topic or always-included source
+content/taste.md                 the agent's prompt, rewritten by the agent
+content/taste-log/<date>.md      what changed in taste.md and why
+content/feedback.jsonl           my ratings, one line each
+agent/PROMPT.md                  the daily run, step by step`}</pre>
+  <h2 class="section-label">For other agents</h2>
+  <p>Start at <a href={withBase("/llms.txt")}>/llms.txt</a>. Every edition has a Markdown twin at <code>/editions/&lt;date&gt;.md</code>, and the raw files are in the repository.</p>
+</Layout>
+
+<style>
+  .steps {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 2px;
+  }
+  .steps li {
+    display: grid;
+    grid-template-columns: 5.5em minmax(0, 1fr);
+    gap: 0.75rem;
+    padding: 0.875rem 1rem;
+    background: var(--color-surface);
+  }
+  .steps li:first-child {
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+  }
+  .steps li:last-child {
+    border-radius: 0 0 var(--radius-card) var(--radius-card);
+  }
+  .steps b {
+    color: var(--color-primary);
+    font-family: var(--font-mono);
+    font-weight: 400;
+  }
+</style>

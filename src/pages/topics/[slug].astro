@@ -1,0 +1,33 @@
+---
+import type { GetStaticPaths } from "astro";
+import Layout from "@layouts/Layout.astro";
+import FollowDetail from "@features/follows/components/FollowDetail.astro";
+import { scoreOf } from "@lib/rules";
+import { loadSite } from "@lib/site";
+
+export const getStaticPaths = (async () => {
+  const site = await loadSite();
+  return site.topics.map(topic => ({ params: { slug: topic.id }, props: { id: topic.id } }));
+}) satisfies GetStaticPaths;
+
+const site = await loadSite();
+const topic = site.topics.find(entry => entry.id === Astro.props.id)!;
+const items = [...site.items.values()]
+  .filter(item => item.data.topics.includes(topic.id))
+  .sort((a, b) => b.data.date.localeCompare(a.data.date));
+const labels = { topic: "Topic", source: "Source" } as const;
+const kindLabel = topic.data.always ? "Source · every new post is included" : labels[topic.data.kind];
+---
+
+<Layout title={topic.data.name}>
+  <FollowDetail
+    name={topic.data.name}
+    kindLabel={kindLabel}
+    feeds={topic.data.feeds}
+    now={topic.data.now}
+    updated={topic.data.updated}
+    activity={topic.data.activity}
+    items={items}
+    score={scoreOf(items.map(item => item.id), site.ratings)}
+  />
+</Layout>

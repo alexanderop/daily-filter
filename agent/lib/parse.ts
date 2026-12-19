@@ -3,22 +3,18 @@ Pure parsers for the feeds the daily agent reads. No network here, so every
 format is covered by tests with captured samples.
 */
 
-export interface Candidate {
-  url: string;
-  title: string;
-  /** Where it was found, e.g. "HN", "r/vuejs", "Simon Willison (RSS)". */
-  source: string;
-  detail?: string;
-  discussionUrl?: string;
-  publishedAt?: string;
-  snippet?: string;
-  /** Running time in minutes, for podcast episodes (itunes:duration). */
-  minutes?: number;
-  /** Preview image, for YouTube videos (media:thumbnail). */
-  thumbnail?: string;
-  /** Set when the candidate came from a followed person, topic or source. */
-  follow?: { kind: "person" | "topic" | "source" | "channel" | "podcast"; ref: string; always: boolean };
-}
+import { z } from "zod";
+import { normalizeUrl } from "@lib/links";
+import { slug } from "@lib/schema";
+
+export const candidateSchema = z.object({
+  url: z.string(), title: z.string(), source: z.string().min(1),
+  detail: z.string().optional(), discussionUrl: z.string().optional(),
+  publishedAt: z.string().optional(), snippet: z.string().optional(),
+  minutes: z.number().int().positive().optional(), thumbnail: z.string().optional(),
+  follow: z.object({ kind: z.enum(["person", "topic", "source", "channel", "podcast"]), ref: slug, always: z.boolean() }).optional(),
+});
+export type Candidate = z.infer<typeof candidateSchema>;
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 
@@ -60,15 +56,21 @@ function toIso(date: string | undefined): string | undefined {
   return Number.isNaN(time) ? undefined : new Date(time).toISOString();
 }
 
-/**
-Items from an RSS 2.0 or Atom document, newest first as the feed lists them.
-*/
 /** itunes:duration as minutes: "1726" (seconds), "34:21" or "1:44:02". */
 export function durationMinutes(value: string | undefined): number | undefined {
   if (!value || !/^\d+(:\d{1,2}){0,2}$/.test(value.trim())) return undefined;
   const parts = value.trim().split(":").map(Number);
   const seconds = parts.length === 1 ? parts[0] : parts.reduce((total, part) => total * 60 + part, 0);
   return seconds > 0 ? Math.max(1, Math.round(seconds / 60)) : undefined;
+}
+
+/** A watch page can contain runtimes for other videos, including recommendations. */
+export function youtubeMinutes(html: string, id: string) {
+  for (const [, details] of html.matchAll(/"videoDetails"\s*:\s*\{([^{}]*)/g)) {
+    if (details.match(/"videoId"\s*:\s*"([\w-]+)"/)?.[1] !== id) continue;
+    return durationMinutes(details.match(/"lengthSeconds"\s*:\s*"(\d+)"/)?.[1]);
+  }
+  return undefined;
 }
 
 export interface FeedEntry {
@@ -86,7 +88,7 @@ export function parseFeed(xml: string): FeedEntry[] {
     const title = plainText(tag(block, ["title"]) ?? "", 300);
     const rssLink = tag(block, ["link"]);
     const url = decodeEntities(rssLink && /^https?:/.test(rssLink) ? rssLink : (atomLink(block) ?? ""));
-    if (!title || !url) return [];
+    if (!title || !/^https?:\/\//i.test(url) || !URL.canParse(url)) return [];
     const summary = tag(block, ["description", "summary", "content", "media:description"]);
     return [
       {
@@ -197,22 +199,38 @@ export function redditCandidates(posts: RedditPost[], subreddit: string): Candid
   });
 }
 
-const TRACKING = /^(utm_\w+|ref|ref_src|source|fbclid|gclid|mc_cid|mc_eid)$/i;
+function mergeDetails(existing: Candidate, candidate: Candidate) {
+  existing.source = [...new Set([...existing.source.split(" + "), candidate.source])].join(" + ");
+  existing.detail = [...new Set([existing.detail, candidate.detail].filter(Boolean))].join("; ") || undefined;
+  existing.minutes ??= candidate.minutes;
+  existing.thumbnail ??= candidate.thumbnail;
+  existing.discussionUrl ??= candidate.discussionUrl;
+  existing.snippet ??= candidate.snippet;
+  if (candidate.follow && priority(candidate) > priority(existing)) existing.follow = candidate.follow;
+}
 
-/**
-A URL in the form used to spot repeats: no tracking parameters, fragment,
-`www.` or trailing slash.
-*/
-export function normalizeUrl(url: string): string {
-  const parsed = URL.parse(url.trim());
-  if (!parsed) return url.trim();
-  parsed.hash = "";
-  parsed.hostname = parsed.hostname.replace(/^www\./, "");
-  // Copy the keys first: deleting while iterating the live list skips entries.
-  const keys = Array.from(parsed.searchParams.keys());
-  for (const key of keys) if (TRACKING.test(key)) parsed.searchParams.delete(key);
-  parsed.pathname = parsed.pathname.replace(/\/+$/, "") || "/";
-  return parsed.toString().replace(/\/$/, "");
+function priority({ follow }: Candidate) {
+  if (follow?.always) return 3;
+  if (follow?.kind === "podcast") return 2;
+  return follow ? 1 : 0;
+}
+
+/** Recover new always-followed posts outside the time window after a missed run.
+ * Stop at the first known post in each newest-first feed, avoiding its historical backlog. */
+export function alwaysUpdates(feed: Candidate[], previous: ReadonlySet<string>, since: Date) {
+  const cutoff = feed.findIndex(post => previous.has(normalizeUrl(post.url)));
+  if (cutoff >= 0) return feed.slice(0, cutoff);
+  return feed.filter(post => post.publishedAt && Date.parse(post.publishedAt) >= since.getTime());
+}
+
+export function missingSources(labels: string[]) {
+  const failures = labels.map(label => {
+    if (label.startsWith("r/")) return "Reddit";
+    if (label.startsWith("HN ")) return "Hacker News";
+    if (label.endsWith("(Bluesky)")) return "Bluesky";
+    return label.replace(/ \(RSS\)$/, "");
+  });
+  return [...new Set(failures)].toSorted();
 }
 
 /**
@@ -224,16 +242,13 @@ export function mergeCandidates(candidates: Candidate[], seen: ReadonlySet<strin
   for (const candidate of candidates) {
     const key = normalizeUrl(candidate.url);
     if (seen.has(key)) continue;
-    if (candidate.publishedAt && Date.parse(candidate.publishedAt) < since.getTime()) continue;
+    if (!candidate.follow?.always && candidate.publishedAt && Date.parse(candidate.publishedAt) < since.getTime()) continue;
     const existing = byUrl.get(key);
     if (!existing) {
       byUrl.set(key, { ...candidate });
       continue;
     }
-    existing.source = [...new Set([...existing.source.split(" + "), candidate.source])].join(" + ");
-    existing.detail = [...new Set([existing.detail, candidate.detail].filter(Boolean))].join("; ") || undefined;
-    existing.follow ??= candidate.follow;
-    existing.snippet ??= candidate.snippet;
+    mergeDetails(existing, candidate);
   }
   return [...byUrl.values()];
 }

@@ -1,22 +1,38 @@
+import { normalizeUrl } from "./links";
 import { tryCatchJson } from "@utils/tryCatch";
-import { MAX_ITEMS, MAX_WATCH_ITEMS, feedbackLine, type Edition, type FeedbackLine, type Item, type Rating } from "./schema";
+import { isMedia, itemFormatFor, MAX_ITEMS, MAX_WATCH_ITEMS, feedbackLine, type Edition, type FeedbackLine, type Item, type Rating } from "./schema";
 
 export const editionItemIds = (edition: Pick<Edition, "sections">): string[] =>
   edition.sections.flatMap(section => section.items);
 
 function limitProblems(ids: string[], items: EditionContext["items"]): string[] {
-  const watch = ids.filter(id => (items.get(id)?.format ?? "article") !== "article").length;
+  const watch = ids.filter(id => {
+    const item = items.get(id);
+    return item && isMedia(itemFormatFor(item.url, item.format));
+  }).length;
+  const books = ids.filter(id => items.get(id)?.format === "book").length;
   return [
     ...(ids.length > MAX_ITEMS ? [`has ${ids.length} items; the limit is ${MAX_ITEMS}`] : []),
+    ...(books > 1 ? ["has more than one book recommendation"] : []),
     ...(watch > MAX_WATCH_ITEMS ? [`has ${watch} talks, videos and podcasts; the limit is ${MAX_WATCH_ITEMS}`] : []),
   ];
+}
+
+const host = (url: string) => new URL(url).hostname.replace(/^www\./, "");
+
+export function bookProblems(item: Item, people: ReadonlySet<string>): string[] {
+  return (item.book?.endorsements ?? []).flatMap(({ person, url }) => {
+    if (!people.has(person)) return [`book recommender ${person} is not in people/`];
+    if (host(url) === host(item.url)) return [`use an independent source for ${person}`];
+    return [];
+  });
 }
 
 export interface EditionContext {
   items: ReadonlyMap<string, Pick<Item, "url" | "date"> & Partial<Pick<Item, "format">>>;
   /** Ids of people and topics files. */
   follows: ReadonlySet<string>;
-  /** Every item id that appeared in an edition before this one. */
+  /** Canonical links in earlier editions. */
   earlier: ReadonlySet<string>;
 }
 
@@ -29,7 +45,7 @@ export function editionProblems(edition: Edition, context: EditionContext): stri
   problems.push(...limitProblems(ids, context.items));
 
   const seen = new Set<string>();
-  const earlierUrls = new Set([...context.earlier].map(id => context.items.get(id)?.url));
+  const urls = new Map<string, string>();
   for (const id of ids) {
     const item = context.items.get(id);
     if (seen.has(id)) problems.push(`lists ${id} twice`);
@@ -39,7 +55,10 @@ export function editionProblems(edition: Edition, context: EditionContext): stri
       continue;
     }
     if (item.date !== edition.date) problems.push(`lists ${id}, which belongs to ${item.date}`);
-    if (context.earlier.has(id) || earlierUrls.has(item.url)) problems.push(`repeats ${item.url} from an earlier edition`);
+    const key = normalizeUrl(item.url);
+    if (urls.has(key) && urls.get(key) !== id) problems.push(`lists the same link as ${urls.get(key)} and ${id}`);
+    urls.set(key, id);
+    if (context.earlier.has(key)) problems.push(`repeats ${item.url} from an earlier edition`);
   }
   for (const entry of edition.following) {
     if (!context.follows.has(entry.ref)) problems.push(`follows ${entry.ref}, which is not in people/ or topics/`);
@@ -59,7 +78,10 @@ export function allEditionProblems(
   const problems: string[] = [];
   for (const edition of editions.toSorted((a, b) => a.date.localeCompare(b.date))) {
     problems.push(...editionProblems(edition, { items, follows, earlier }).map(p => `${edition.date} ${p}`));
-    for (const id of editionItemIds(edition)) earlier.add(id);
+    for (const id of editionItemIds(edition)) {
+      const item = items.get(id);
+      if (item) earlier.add(normalizeUrl(item.url));
+    }
   }
   return problems;
 }

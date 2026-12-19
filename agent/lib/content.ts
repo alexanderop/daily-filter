@@ -1,6 +1,6 @@
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { parse as parseYaml, parseDocument } from "yaml";
+import { parse as parseYaml, parseDocument, stringify } from "yaml";
 import type { z } from "zod";
 import { tryCatch, tryCatchSync } from "@utils/tryCatch";
 
@@ -15,6 +15,12 @@ export interface Loaded<T> {
 export interface LoadResult<T> {
   entries: Loaded<T>[];
   problems: string[];
+}
+
+/** Astro treats plain ISO timestamps as Date objects. Keep all string values quoted. */
+export function markdown(data: unknown, body: string) {
+  const yaml = stringify(data, { lineWidth: 0, defaultStringType: "QUOTE_DOUBLE", defaultKeyType: "PLAIN" });
+  return `---\n${yaml}---\n${body.trim()}\n`;
 }
 
 export function splitFrontmatter(text: string): { yaml: string; body: string } | null {

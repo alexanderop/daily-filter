@@ -1,4 +1,7 @@
 ---
+import { getCollection } from "astro:content";
+import { berlinNow, daysUntil, inPersonEvents } from "@lib/conferences";
+import ComingUp from "@features/conferences/ComingUp.vue";
 import { withBase } from "@lib/paths";
 import Layout from "@layouts/Layout.astro";
 import Edition from "@features/edition/components/Edition.astro";
@@ -6,11 +9,23 @@ import { loadSite } from "@lib/site";
 
 const site = await loadSite();
 const [latest, previous] = site.editions;
+const built = berlinNow();
+const calls = inPersonEvents(await getCollection("conferences"))
+  .filter(({ data }) => data.cfp && data.cfp >= built.day && daysUntil(data.cfp, built.day) <= 7)
+  .map(({ id, data }) => ({ id, data }));
+const changes = site.editions.flatMap(edition => edition.following.flatMap(entry =>
+  entry.actionDate && entry.actionDate >= built.day && entry.url
+    ? [{ date: entry.actionDate, url: entry.url, text: entry.text }] : []
+));
+const updates = [...new Map(changes.toReversed().map(change => [change.url, change])).values()]
+  .toSorted((a, b) => a.date.localeCompare(b.date));
 ---
 
 <Layout title="daily.filter" markdown={latest ? withBase(`/editions/${latest.date}.md`) : undefined}>
   {latest ? (
-    <Edition edition={latest} site={site} previous={previous?.date} />
+    <Edition edition={latest} site={site} previous={previous?.date} today>
+      <ComingUp client:load events={calls} updates={updates} built={built} />
+    </Edition>
   ) : (
     <section>
       <h1 class="page-title">No edition yet</h1>

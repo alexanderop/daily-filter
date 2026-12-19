@@ -21,6 +21,7 @@
     "check": "pnpm lint && pnpm typecheck && pnpm test:scripts && pnpm test:run",
     "check:production": "pnpm build && SITE_E2E_SKIP_BUILD=1 pnpm test:e2e",
     "agent:collect": "tsx agent/collect.ts",
+    "agent:finish": "tsx agent/write.ts && pnpm agent:validate && pnpm agent:thumbs && pnpm build",
     "agent:validate": "tsx agent/validate.ts",
     "serve:dist": "node scripts/serve-dist.mjs --port 4398 --base /daily-filter",
     "rate": "tsx agent/rate.ts",

@@ -13,7 +13,10 @@ const { title, description = "Ten links a day, picked by an agent that learns my
 const path = Astro.url.pathname;
 const nav = [
   { href: "/", label: "Today" },
+  { href: "/library/", label: "Library" },
   { href: "/archive/", label: "Archive" },
+  { href: "/videos/", label: "Videos" },
+  { href: "/podcasts/", label: "Podcasts" },
   { href: "/people/", label: "People" },
   { href: "/topics/", label: "Topics" },
   { href: "/conferences/", label: "Conferences" },
@@ -44,7 +47,11 @@ const fullTitle = title === "daily.filter" ? title : `${title} · daily.filter`;
     <a class="skip" href="#main">Skip to content</a>
     <header class="site-header">
       <div class="container bar">
-        <a class="logo" href={withBase("/")}>daily<b>.</b>filter</a>
+        <a class="logo" href={withBase("/")}>
+          <svg width="26" height="24" viewBox="0 0 26 24" fill="currentColor" aria-hidden="true">
+            <path d="M1 3h24l-4 4H5zm6 7h12l-4 4h-4zm4 7h4v4h-4z"/>
+          </svg>
+          <span>daily<b>.</b>filter</span></a>
         <nav aria-label="Main">
           {nav.map(link => (
             <a href={withBase(link.href)} aria-current={current(link.href) ? "page" : undefined}>
@@ -59,7 +66,7 @@ const fullTitle = title === "daily.filter" ? title : `${title} · daily.filter`;
     </main>
     <footer class="container site-footer">
       <span>An agent reads the internet each morning so I read it once a day.</span>
-      <span><a href={withBase("/llms.txt")}>llms.txt</a> · <a href={withBase("/rss.xml")}>RSS</a></span>
+      <span><a href={withBase("/how/")}>How it works</a> · <a href={withBase("/llms.txt")}>llms.txt</a> · <a href={withBase("/rss.xml")}>RSS</a></span>
     </footer>
   </body>
 </html>
@@ -88,36 +95,41 @@ const fullTitle = title === "daily.filter" ? title : `${title} · daily.filter`;
     display: flex;
     align-items: center;
     gap: 1rem;
-    min-height: 3.75rem;
+    min-height: 4.25rem;
     flex-wrap: wrap;
   }
   .logo {
+    display: flex;
+    align-items: center;
+    gap: .38rem;
+    letter-spacing: -.035em;
     font-weight: 700;
     font-size: 1.25rem;
     text-decoration: none;
   }
-  .logo b {
+  .logo svg, .logo b {
     color: var(--color-primary);
   }
   nav {
     display: flex;
-    gap: 0.25rem;
-    overflow-x: auto;
+    justify-content: flex-end;
+    gap: .1rem;
     flex: 1;
   }
   nav a {
     flex: none;
     text-decoration: none;
     color: var(--color-muted-foreground);
-    padding: 0.6rem 0.6rem;
+    padding: .6rem .4rem;
     font-weight: 600;
   }
+  nav a:hover { color: var(--color-foreground); }
   nav a[aria-current="page"] {
     color: var(--color-foreground);
     text-decoration: underline;
     text-decoration-color: var(--color-primary);
     text-decoration-thickness: 2px;
-    text-underline-offset: 6px;
+    text-underline-offset: 8px;
   }
   .site-footer {
     display: flex;
@@ -130,11 +142,25 @@ const fullTitle = title === "daily.filter" ? title : `${title} · daily.filter`;
     border-top: 1px solid var(--color-border);
     margin-top: 3rem;
   }
-  @media (max-width: 600px) {
-    nav {
-      flex-basis: 100%;
-      order: 3;
-      margin-inline: -0.6rem;
-    }
+  @media (max-width: 57rem) {
+    .bar { position: relative; gap: 0; padding-top: .5rem; }
+    .logo { height: 2.5rem; }
+    nav { flex-basis: 100%; justify-content: space-between; gap: 0; }
+    nav a { padding: .55rem .25rem .8rem; font-size: .92rem; }
+    nav a:last-child { display: none; }
+    nav a:nth-child(2), nav a:nth-child(3), nav a:nth-last-child(2) { position: absolute; top: .55rem; }
+    nav a:nth-child(2) { right: 1rem; }
+    nav a:nth-last-child(2) { right: 5.85rem; }
+    nav a:nth-child(3) { right: 9.75rem; }
+  }
+  @media (max-width: 26rem) {
+    nav a { font-size: clamp(.72rem, 3.55vw, .9rem); padding-inline: .04rem; }
+    nav a:nth-last-child(2) { right: 5.15rem; }
+    nav a:nth-child(3) { right: 8.45rem; }
+  }
+  @media (max-width: 22rem) {
+    .logo { font-size: 1.06rem; }
+    nav a:nth-child(3) { right: 7.95rem; }
+    nav a:nth-last-child(2) { right: 4.85rem; }
   }
 </style>

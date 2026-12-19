@@ -1,5 +1,6 @@
 ---
 import { withBase } from "@lib/paths";
+import PickActions from "./PickActions.vue";
 import { render } from "astro:content";
 import { thumbFor } from "@lib/avatars";
 import { domainOf, type ItemEntry } from "@lib/site";
@@ -8,13 +9,15 @@ interface Props {
   item: ItemEntry;
   number: number;
   personName?: string;
+  people: Map<string, string>;
 }
 
-const { item, number, personName } = Astro.props;
+const { item, number, personName, people } = Astro.props;
 const { Content } = await render(item);
 const { data } = item;
-const formatLabel = { article: "", talk: "Talk", video: "Video", podcast: "Podcast" }[data.format];
-const durationLabel = data.format === "article" ? `${data.minutes} min read` : `${data.minutes} min`;
+const formatLabel = { article: "", talk: "Talk", video: "Video", podcast: "Podcast", book: "Book" }[data.format];
+const suffix = { article: " read", book: " preview", podcast: "", talk: "", video: "" };
+const durationLabel = `${data.minutes} min${suffix[data.format]}`;
 const thumb = data.format === "talk" || data.format === "video" ? thumbFor(item.id) : null;
 ---
 
@@ -22,20 +25,28 @@ const thumb = data.format === "talk" || data.format === "video" ? thumbFor(item.
   <span class="n">{number}.</span>
   <div class="body">
     {thumb && (
-      <a class="thumb" href={data.url} tabindex="-1" aria-hidden="true">
+      <a class="thumb" data-item-link={item.id} href={data.url} tabindex="-1" aria-hidden="true">
         <img src={thumb} alt="" width="160" height="90" loading="lazy" decoding="async" />
       </a>
     )}
     {formatLabel && (
       <p class="format">
         <span class="badge">{formatLabel}</span>
-        {[data.show, data.speaker].filter(Boolean).join(" · ")}
+        {[data.show, data.speaker, data.book?.author, data.book?.publisher].filter(Boolean).join(" · ")}
       </p>
     )}
     <h3>
       <a href={data.url} data-item-link={item.id}>{data.title}</a>{" "}
       <span class="domain">({domainOf(data.url)})</span>
     </h3>
+    <p class="brief">{data.brief}</p>
+    {data.book && (
+      <ul class="endorsements">
+        {data.book.endorsements.map(entry => (
+          <li><a href={entry.url}>{people.get(entry.person)}</a> · {entry.reason}</li>
+        ))}
+      </ul>
+    )}
     <div class="meta">
       {personName && data.person && <span>from <a href={withBase(`/people/${data.person}/`)}><strong>{personName}</strong></a></span>}
       {data.sources.map(source => (
@@ -45,7 +56,7 @@ const thumb = data.format === "talk" || data.format === "video" ? thumbFor(item.
       <span>{durationLabel}</span>
       {data.tags.map(tag => <span>#{tag}</span>)}
     </div>
-    <p class="why"><b>Why you:</b> {data.why}</p>
+    <PickActions client:load id={item.id} title={data.title} />
     {data.myPosts.length > 0 && (
       <p class="my-posts">
         Your post{data.myPosts.length > 1 && "s"}:{" "}
@@ -54,8 +65,9 @@ const thumb = data.format === "talk" || data.format === "video" ? thumbFor(item.
         ))}
       </p>
     )}
-    <details>
-      <summary>Summary</summary>
+    <details data-summary={item.id}>
+      <summary>Summary &amp; why you</summary>
+      <p class="why"><b>Why you</b> · {data.why}</p>
       <div class="summary"><Content /></div>
     </details>
   </div>
@@ -97,13 +109,14 @@ const thumb = data.format === "talk" || data.format === "video" ? thumbFor(item.
     border-top: 1px solid var(--color-border);
   }
   .n {
-    color: var(--color-muted-foreground);
+    color: var(--color-primary);
     font: 0.95rem var(--font-mono);
     padding-top: 0.2rem;
   }
   h3 {
     margin: 0;
-    font-size: 1.125rem;
+    font-size: 1.22rem;
+    letter-spacing: -.015em;
     line-height: 1.35;
   }
   h3 a {
@@ -122,6 +135,7 @@ const thumb = data.format === "talk" || data.format === "video" ? thumbFor(item.
     font-size: 0.875rem;
   }
   .meta {
+    margin-bottom: .3rem;
     display: flex;
     flex-wrap: wrap;
     gap: 0.25rem 0.75rem;
@@ -139,6 +153,9 @@ const thumb = data.format === "talk" || data.format === "video" ? thumbFor(item.
     padding: 0 0.4rem;
     font-size: 0.8rem;
   }
+  .brief { margin: .4rem 0; line-height: 1.48; }
+  .endorsements { font-size: .93rem; padding-left: 1rem; }
+  .endorsements a { color: var(--color-primary); }
   .why {
     margin: 0.5rem 0 0;
   }
@@ -162,8 +179,10 @@ const thumb = data.format === "talk" || data.format === "video" ? thumbFor(item.
     cursor: pointer;
     color: var(--color-muted-foreground);
     font-size: 0.875rem;
-    padding: 0.25rem 0;
+    padding: 0.5rem 0;
   }
+  summary:hover { color: var(--color-foreground); }
+  .body { max-width: 77ch; }
   .summary :global(p) {
     margin: 0.4rem 0;
   }
@@ -173,7 +192,7 @@ const thumb = data.format === "talk" || data.format === "video" ? thumbFor(item.
       height: 63px;
     }
     .item {
-      grid-template-columns: 1.8em minmax(0, 1fr);
+      grid-template-columns: 1.1em minmax(0, 1fr);
     }
   }
 </style>

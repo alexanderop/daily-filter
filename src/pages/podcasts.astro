@@ -1,0 +1,21 @@
+---
+import Layout from "@layouts/Layout.astro";
+import MediaArchive from "@features/edition/components/MediaArchive.vue";
+import { podcastCover } from "@lib/avatars";
+import { withBase } from "@lib/paths";
+import { formatDay, loadMedia } from "@lib/site";
+
+const podcasts = (await loadMedia("podcast")).map(episode => ({
+  ...episode,
+  dateLabel: formatDay(episode.date, "short"),
+  thumbnail: podcastCover(episode.coverId ?? ""),
+}));
+---
+<Layout title="Podcasts" description="Podcast episodes from all daily editions and Following." markdown={withBase("/podcasts.md")}>
+  <h1 class="page-title">Podcasts</h1>
+  {podcasts.length ? (
+    <MediaArchive kind="podcast" entries={podcasts} client:load />
+  ) : (
+    <p class="lead">Podcast episodes will appear here when an edition recommends one.</p>
+  )}
+</Layout>

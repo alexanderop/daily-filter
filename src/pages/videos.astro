@@ -1,0 +1,21 @@
+---
+import Layout from "@layouts/Layout.astro";
+import MediaArchive from "@features/edition/components/MediaArchive.vue";
+import { thumbFor } from "@lib/avatars";
+import { withBase } from "@lib/paths";
+import { formatDay, loadMedia } from "@lib/site";
+
+const videos = (await loadMedia("video")).map(video => ({
+  ...video,
+  dateLabel: formatDay(video.date, "short"),
+  thumbnail: thumbFor(video.pickId ?? video.coverId ?? ""),
+}));
+---
+<Layout title="Videos" description="YouTube videos from all daily editions and Following." markdown={withBase("/videos.md")}>
+  <h1 class="page-title">Videos</h1>
+  {videos.length ? (
+    <MediaArchive kind="video" entries={videos} client:load />
+  ) : (
+    <p class="lead">YouTube videos will appear here when an edition recommends one.</p>
+  )}
+</Layout>

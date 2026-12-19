@@ -5,17 +5,22 @@ import { formatDay, type EditionView, type Site } from "@lib/site";
 import Avatar from "@components/Avatar.astro";
 import { avatarFor } from "@lib/avatars";
 import ItemRow from "./ItemRow.astro";
+import { berlinNow } from "@lib/conferences";
+import RunStatus from "./RunStatus.vue";
+import CatchUp from "./CatchUp.vue";
+import FinishButton from "./FinishButton.vue";
 import ReadProgress from "./ReadProgress.vue";
 
 interface Props {
   edition: EditionView;
   site: Site;
+  today?: boolean;
   /** Older and newer editions for the end-of-page links. */
   previous?: string;
   next?: string;
 }
 
-const { edition, site, previous, next } = Astro.props;
+const { edition, site, previous, next, today = false } = Astro.props;
 const { Content: Note } = await render(edition.entry);
 const names = new Map([...site.people, ...site.topics].map(entry => [entry.id, entry.data.name]));
 const ids = edition.sections.flatMap(section => section.items.map(item => item.id));
@@ -25,16 +30,42 @@ let number = 0;
 
 <section class="hero" aria-labelledby="edition-title">
   <h1 id="edition-title" class="page-title">{formatDay(edition.date)}</h1>
-  <dl class="stats">
-    <div><dt>items</dt><dd>{edition.itemCount}</dd></div>
-    <div><dt>to read</dt><dd>~{edition.minutes} min</dd></div>
-    {edition.watchMinutes > 0 && <div><dt>watch &amp; listen</dt><dd>~{edition.watchMinutes} min</dd></div>}
-    <div><dt>scanned</dt><dd>{edition.scanned}</dd></div>
-    <div><dt>sources</dt><dd>{edition.sourceCount}</dd></div>
-  </dl>
-  <ReadProgress client:idle date={edition.date} ids={ids} />
-  <div class="note-body"><Note /></div>
+  <div class="stats">
+    <strong>5-minute briefing · {edition.itemCount} {edition.itemCount === 1 ? "pick" : "picks"}</strong>
+    <span>~{edition.minutes} min of reading</span>
+    {edition.watchMinutes > 0 && <span>~{edition.watchMinutes} min watch &amp; listen</span>}
+  </div>
+  <ReadProgress client:load date={edition.date} ids={ids} today={today} />
+  <div class="coverage">
+    {today && <RunStatus client:load date={edition.date} completedAt={edition.entry.data.completedAt} missing={edition.entry.data.missingSources} built={berlinNow()} />}
+    <details class="note-body">
+      <summary>{edition.scanned} links scanned across {edition.sourceCount} sources</summary>
+      <Note />
+    </details>
+  </div>
+  {today && <CatchUp client:load latest={edition.date} />}
+  <slot />
+  <nav class="jump" aria-label="Edition sections">
+    {edition.sections.map((section, index) => <a href={`#section-${index}`}>{section.title}</a>)}
+    {edition.following.length > 0 && <a href="#following-title">Following</a>}
+  </nav>
 </section>
+
+{edition.sections.map((section, index) => (
+  <section>
+    <h2 id={`section-${index}`} class="section-label">{section.title}</h2>
+    <ol class="list items">
+      {section.items.map(item => (
+        <ItemRow
+          item={item}
+          number={++number}
+          people={names}
+          personName={item.data.person ? names.get(item.data.person) : undefined}
+        />
+      ))}
+    </ol>
+  </section>
+))}
 
 {edition.following.length > 0 && (
   <section aria-labelledby="following-title">
@@ -56,23 +87,9 @@ let number = 0;
   </section>
 )}
 
-{edition.sections.map(section => (
-  <section>
-    <h2 class="section-label">{section.title}</h2>
-    <ol class="list items">
-      {section.items.map(item => (
-        <ItemRow
-          item={item}
-          number={++number}
-          personName={item.data.person ? names.get(item.data.person) : undefined}
-        />
-      ))}
-    </ol>
-  </section>
-))}
-
 <div class="end">
   <strong>That's it for today.</strong>
+  <FinishButton client:load date={edition.date} bottom />
   <span>
     {previous && <a href={withBase(`/editions/${previous}/`)}>← Previous edition</a>}
     {next && <a href={withBase(`/editions/${next}/`)}>Next edition →</a>}
@@ -82,28 +99,29 @@ let number = 0;
 
 
 <style>
-  .stats {
+  .coverage { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: baseline; gap: .1rem 1rem; margin-top: .35rem; }
+  .stats, .jump {
     display: flex;
     flex-wrap: wrap;
-    gap: 1.25rem;
-    margin: 0;
+    align-items: center;
+    gap: .3rem 1rem;
+    font-size: .95rem;
   }
-  .stats div {
-    display: flex;
-    flex-direction: column-reverse;
+  .stats { color: var(--color-muted-foreground); }
+  .stats strong { color: var(--color-foreground); }
+  .jump { margin-top: 1rem; gap: .55rem; }
+  .jump a {
+    padding: .38rem .75rem;
+    text-decoration: none;
+    border-radius: .45rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    font-size: .89rem;
   }
-  .stats dt {
-    color: var(--color-muted-foreground);
-  }
-  .stats dd {
-    margin: 0;
-    font-size: 1.25rem;
-    font-weight: 600;
-  }
-  .note-body :global(p) {
-    color: var(--color-muted-foreground);
-    max-width: 62ch;
-  }
+  .jump a:hover { border-color: var(--color-primary); }
+  .note-body { font-size: .88rem; color: var(--color-muted-foreground); }
+  .note-body summary { cursor: pointer; padding: .25rem 0; }
+  .note-body :global(p) { margin: .25rem 0; }
   .following {
     list-style: none;
     margin: 0;
@@ -158,6 +176,12 @@ let number = 0;
     flex-wrap: wrap;
   }
   @media (max-width: 600px) {
+    .stats { font-size: .83rem; gap: .25rem .65rem; }
+    .stats strong { flex-basis: 100%; }
+    .jump { gap: .3rem; margin-top: .7rem; }
+    .jump a { font-size: .79rem; padding: .42rem .52rem; }
+    .hero h1 { margin-bottom: .35rem; }
+    .note-body { font-size: .8rem; }
     .following li {
       grid-template-columns: minmax(0, 1fr);
     }

@@ -5,17 +5,20 @@ and repeatable. Usage: pnpm agent:collect [--hours 36]
 */
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { berlinNow } from "@lib/conferences";
+import { normalizeUrl } from "@lib/links";
 import { z } from "zod";
-import { itemSchema, personSchema, topicSchema, type Activity, type Feed } from "@lib/schema";
+import { editionSchema, itemSchema, personSchema, topicSchema, type Activity, type Feed } from "@lib/schema";
 import { tryCatch } from "@utils/tryCatch";
 import { CONTENT_DIR, loadDir, setFrontmatterField } from "./lib/content";
+import { reviewFor } from "./lib/review";
 import { mergeActivity } from "./lib/discover";
 import { MY_POSTS_SOURCE, parseMyPosts } from "./lib/my-posts";
 import {
+  alwaysUpdates,
   blueskyCandidates,
   hnCandidates,
   mergeCandidates,
-  normalizeUrl,
   parseFeed,
   redditCandidates,
   type BlueskyFeedEntry,
@@ -117,11 +120,11 @@ function feedJob(feed: Feed, name: string, since: Date): Job {
 
 async function runAll(jobs: Job[]) {
   const results: { label: string; candidates: Candidate[]; error?: string }[] = [];
-  const queue = [...jobs];
+  const queue = jobs.entries();
   const worker = async () => {
-    for (let job = queue.shift(); job; job = queue.shift()) {
+    for (const [index, job] of queue) {
       const [error, candidates] = await tryCatch(job.run());
-      results.push({ label: job.label, candidates: candidates ?? [], error: error?.message });
+      results[index] = { label: job.label, candidates: candidates ?? [], error: error?.message };
     }
   };
   await Promise.all(Array.from({ length: CONCURRENCY }, worker));
@@ -138,7 +141,7 @@ const feedKind = (url: string, followKind: string) => {
 function toActivity(found: Candidate[], feedUrl: string, followKind: string): Activity[] {
   const kind = feedKind(feedUrl, followKind);
   return found
-    .flatMap(post => (post.publishedAt ? [{ date: post.publishedAt.slice(0, 10), text: post.title, kind, url: post.url }] : []))
+    .flatMap(post => (post.publishedAt ? [{ date: berlinNow(new Date(post.publishedAt)).day, text: post.title, kind, url: post.url }] : []))
     .toSorted((a, b) => b.date.localeCompare(a.date))
     .slice(0, 5);
 }
@@ -173,13 +176,18 @@ async function main() {
   const since = new Date(Date.now() - hours * 3_600_000);
   const unix = String(Math.floor(since.getTime() / 1000));
 
-  const [people, topics, items] = await Promise.all([
+  const [people, topics, items, editions] = await Promise.all([
     loadDir("people", personSchema),
     loadDir("topics", topicSchema),
     loadDir("items", itemSchema),
+    loadDir("editions", editionSchema),
   ]);
   const seen = new Set(items.entries.map(item => normalizeUrl(item.data.url)));
+  const previous = new Set(editions.entries.flatMap(({ data }) =>
+    data.following.flatMap(entry => entry.url ? [normalizeUrl(entry.url)] : [])
+  ));
 
+  let outsideWindow = 0;
   const jobs: Job[] = [];
   if (config.hackerNews.frontPage)
     jobs.push({ label: "HN front page", run: async () => hnCandidates(hits(await getJson(hnSearch({ tags: "front_page" })))) });
@@ -208,7 +216,9 @@ async function main() {
         run: async () => {
           const found = await job.run();
           if (feed.kind === "rss") feedPosts.get(entry.id)?.posts.push(...toActivity(found, feed.url, kind));
-          return found.map(candidate => ({ ...candidate, follow: { kind, ref: entry.id, always } }));
+          const eligible = always ? alwaysUpdates(found, previous, since) : found;
+          outsideWindow += found.length - eligible.length;
+          return eligible.map(candidate => ({ ...candidate, follow: { kind, ref: entry.id, always } }));
         },
       });
     }
@@ -217,10 +227,13 @@ async function main() {
   const results = await runAll(jobs);
   const updated = await recordFeedPosts(feedPosts);
   const candidates = mergeCandidates(results.flatMap(result => result.candidates), seen, since);
+  const now = new Date();
+  const review = await reviewFor(berlinNow(now).day);
   const output = {
-    generatedAt: new Date().toISOString(),
+    generatedAt: now.toISOString(),
+    review,
     since: since.toISOString(),
-    scanned: results.reduce((sum, result) => sum + result.candidates.length, 0),
+    scanned: results.reduce((sum, result) => sum + result.candidates.length, outsideWindow),
     sourceCount: results.filter(result => !result.error).length,
     errors: results.filter(result => result.error).map(({ label, error }) => ({ source: label, error })),
     candidates,
@@ -229,7 +242,8 @@ async function main() {
   const myPostCount = await saveMyPosts();
   await writeFile(join(CONTENT_DIR, "..", ".cache", "candidates.json"), `${JSON.stringify(output, null, 2)}\n`);
 
-  report(output, updated, myPostCount, [...people.problems, ...topics.problems, ...items.problems]);
+  report(output, updated, myPostCount, [...people.problems, ...topics.problems, ...items.problems, ...editions.problems]);
+  console.log(`Write .cache/selection-${review.day}.json, then run pnpm agent:finish.`);
 }
 
 interface Output {

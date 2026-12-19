@@ -1,0 +1,23 @@
+---
+import Layout from "@layouts/Layout.astro";
+import type { LibraryItem } from "@lib/briefing";
+import { loadMedia } from "@lib/site";
+import { mediaSaveId, type MediaKind } from "@lib/media";
+import Library from "@features/edition/components/Library.vue";
+
+async function mentions(format: MediaKind): Promise<LibraryItem[]> {
+  return (await loadMedia(format)).filter(entry => !entry.pickId).map(entry => ({
+    id: mediaSaveId(entry), date: entry.date, title: entry.title, url: entry.url,
+    format, minutes: entry.minutes, brief: entry.brief ?? entry.source, anchor: "following-title",
+  }));
+}
+const mentionsById = new Map<string, LibraryItem>();
+for (const item of [...await mentions("video"), ...await mentions("podcast")]) mentionsById.set(item.id, item);
+const following = [...mentionsById.values()];
+---
+<Layout title="Library" description="Your saved picks in this browser.">
+  <h1 class="page-title">Library</h1>
+  <p class="lead">Saved in this browser. Removing a pick leaves the original edition intact.</p>
+  <noscript>Enable JavaScript to see the picks saved on this device.</noscript>
+  <Library following={following} client:only="vue" />
+</Layout>

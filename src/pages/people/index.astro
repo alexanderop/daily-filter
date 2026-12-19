@@ -23,7 +23,7 @@ const shortName = (name: string) => {
 
 <Layout title="People">
   <h1 class="page-title">People</h1>
-  <p class="lead">The people I follow and what they are up to. Each morning the agent reads their blogs, Bluesky, releases and videos, and rewrites every “Now” line.</p>
+  <p class="lead">Recent posts, releases and videos from {site.people.length} people, with the most active first.</p>
 
   {activeThisWeek.length > 0 && (
     <section class="strip" aria-labelledby="active-title">
@@ -69,6 +69,7 @@ const shortName = (name: string) => {
     padding: 0.35rem 0.25rem 0.75rem;
     margin: 0;
   }
+  .strip li { flex: none; }
   .strip a {
     display: flex;
     flex-direction: column;

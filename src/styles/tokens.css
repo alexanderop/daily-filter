@@ -4,7 +4,7 @@
   --ref-ink-900: #343f60;
   --ref-ink-700: #2a3147;
   --ref-ink-600: #3d4769;
-  --ref-ink-400: #a9aebc;
+  --ref-ink-400: #b5bbce;
   --ref-ink-100: #eaedf3;
   --ref-pink-400: #ff6bed;
   --ref-pink-300: #ff8cf1;
@@ -26,7 +26,7 @@
 
   --font-reading: "IBM Plex Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
-  --container-max-width: 52rem;
+  --container-max-width: 59rem;
   --radius-card: 0.5rem;
 
   color-scheme: dark;

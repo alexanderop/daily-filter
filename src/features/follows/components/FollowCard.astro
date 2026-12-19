@@ -69,11 +69,11 @@ const profile = profileLinks(links);
     border-radius: 0.75rem;
     transition: border-color 0.15s;
   }
-  .card:hover {
+  .card:hover, .card:focus-within {
     border-color: var(--color-primary);
   }
   .quiet {
-    opacity: 0.7;
+    background: transparent;
   }
   .head {
     display: flex;

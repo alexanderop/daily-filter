@@ -5,8 +5,8 @@ no broken references). Exits 1 with a list of problems otherwise.
 */
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { allEditionProblems, parseFeedback } from "@lib/rules";
-import { conferenceSchema, editionSchema, itemSchema, personSchema, tasteLogSchema, topicSchema, type Item } from "@lib/schema";
+import { allEditionProblems, bookProblems, parseFeedback } from "@lib/rules";
+import { conferenceSchema, editionSchema, itemSchema, personSchema, tasteLogSchema, topicSchema, type Item, type MyPost } from "@lib/schema";
 import { z } from "zod";
 import { tryCatch } from "@utils/tryCatch";
 import { CONTENT_DIR, loadDir, type Loaded } from "./lib/content";
@@ -28,8 +28,12 @@ export async function contentProblems(): Promise<string[]> {
   for (const { id, data } of editions.entries) {
     if (id !== data.date) problems.push(`content/editions/${id}.md: file name must be its date (${data.date})`);
   }
+  const peopleIds = new Set(people.entries.map(person => person.id));
+  for (const { id, data } of items.entries) {
+    problems.push(...bookProblems(data, peopleIds).map(problem => `items/${id}: ${problem}`));
+  }
   problems.push(...items.entries.flatMap(entry => itemProblems(entry, follows, topicIds)));
-  problems.push(...(await myPostProblems(items.entries)));
+  problems.push(...(await myPostProblems(items.entries.map(({ id, data }) => ({ file: `items/${id}`, posts: data.myPosts })))));
   problems.push(...(await conferenceProblems(topicIds)));
   problems.push(...(await fileProblems()));
   return problems;
@@ -49,19 +53,22 @@ Every linked post must be one of the reader's real posts. The list comes from
 .cache/my-posts.json, written by pnpm agent:collect; without it, only the
 schema's alexop.dev/posts/ prefix is checked.
 */
-async function myPostProblems(items: Loaded<Item>[]): Promise<string[]> {
+async function myPostProblems(items: { file: string; posts: MyPost[] }[]): Promise<string[]> {
   const [missing, text] = await tryCatch(readFile(join(CONTENT_DIR, "..", ".cache", "my-posts.json"), "utf8"));
   if (missing) return [];
   const known = new Set(z.array(z.object({ url: z.string() })).parse(JSON.parse(text)).map(post => post.url));
-  return items.flatMap(({ id, data }) =>
-    data.myPosts
+  return items.flatMap(({ file, posts }) =>
+    posts
       .filter(post => !known.has(post.url))
-      .map(post => `content/items/${id}.md: ${post.url} is not one of the reader's posts in alexop.dev/llms.txt`)
+      .map(post => `content/${file}.md: ${post.url} is not one of the reader's posts in alexop.dev/llms.txt`)
   );
 }
 
 async function conferenceProblems(topicIds: Set<string>): Promise<string[]> {
   const { entries, problems } = await loadDir("conferences", conferenceSchema);
+  problems.push(...(await myPostProblems(entries.flatMap(({ id, data }) =>
+    data.pitch ? [{ file: `conferences/${id}`, posts: [data.pitch.post] }] : []
+  ))));
   for (const { id, data } of entries) {
     const where = `content/conferences/${id}.md`;
     if (data.start && data.end && data.end < data.start) problems.push(`${where}: ends before it starts`);

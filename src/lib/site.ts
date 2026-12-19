@@ -2,8 +2,9 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { getCollection, type CollectionEntry } from "astro:content";
 import { tryCatch } from "@utils/tryCatch";
-import { allEditionProblems, latestRatings, parseFeedback, editionItemIds, scoreOf, type Score } from "./rules";
-import type { Rating } from "./schema";
+import { allEditionProblems, bookProblems, latestRatings, parseFeedback, editionItemIds, scoreOf, type Score } from "./rules";
+import { mediaArchive, type MediaKind } from "./media";
+import { isMedia, type Rating } from "./schema";
 
 export type ItemEntry = CollectionEntry<"items">;
 export type PersonEntry = CollectionEntry<"people">;
@@ -60,7 +61,9 @@ async function load(): Promise<Site> {
     itemData,
     follows
   );
+  const peopleIds = new Set(people.map(person => person.id));
   for (const entry of itemEntries) {
+    problems.push(...bookProblems(entry.data, peopleIds).map(problem => `items/${entry.id}: ${problem}`));
     if (entry.data.person && !follows.has(entry.data.person))
       problems.push(`item ${entry.id} names person ${entry.data.person}, which has no file`);
   }
@@ -86,8 +89,8 @@ function toView(
     date: entry.data.date,
     scanned: entry.data.scanned,
     sourceCount: entry.data.sourceCount,
-    minutes: all.filter(item => item.data.format === "article").reduce((sum, item) => sum + item.data.minutes, 0),
-    watchMinutes: all.filter(item => item.data.format !== "article").reduce((sum, item) => sum + item.data.minutes, 0),
+    minutes: all.filter(item => !isMedia(item.data.format)).reduce((sum, item) => sum + item.data.minutes, 0),
+    watchMinutes: all.filter(item => isMedia(item.data.format)).reduce((sum, item) => sum + item.data.minutes, 0),
     itemCount: all.length,
     sections,
     following: entry.data.following,
@@ -124,3 +127,10 @@ export const formatDay = (date: string, style: "long" | "short" = "long"): strin
   }).format(new Date(`${date}T00:00:00Z`));
 
 export const domainOf = (url: string): string => new URL(url).hostname.replace(/^www\./, "");
+
+export async function loadMedia(kind: MediaKind) {
+  const { editions, people, topics } = await loadSite();
+  const names = new Map([...people, ...topics].map(entry => [entry.id, entry.data.name]));
+  const shows = new Set(topics.filter(topic => topic.data.kind === "podcast").map(topic => topic.id));
+  return mediaArchive(kind, editions, names, shows);
+}

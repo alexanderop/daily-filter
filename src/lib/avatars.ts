@@ -18,3 +18,6 @@ export const avatarFor = (id: string): string | null => avatars.get(id) ?? null;
 /** Talk and video thumbnails from pnpm agent:thumbs. */
 const thumbs = imagesIn("thumbs");
 export const thumbFor = (id: string): string | null => thumbs.get(id) ?? null;
+
+const covers = imagesIn("podcast-covers");
+export const podcastCover = (id: string): string | null => covers.get(id) ?? null;

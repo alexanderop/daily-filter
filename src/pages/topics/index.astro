@@ -11,7 +11,7 @@ const today = site.editions[0]?.date ?? new Date().toISOString().slice(0, 10);
 
 <Layout title="Topics">
   <h1 class="page-title">Topics</h1>
-  <p class="lead">Topics I follow and sources that are always included. The agent rewrites each “Now” line every morning from everything it scanned, whether or not an item made the ten.</p>
+  <p class="lead">The latest from {site.topics.length} topics and sources, including stories that didn’t make the daily edition.</p>
   <ul class="card-grid">
     {site.topics.map(topic => (
       <FollowCard

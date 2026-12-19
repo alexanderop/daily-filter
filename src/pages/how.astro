@@ -5,9 +5,12 @@ import Layout from "@layouts/Layout.astro";
 const steps = [
   ["05:00", "A scheduled cloud agent clones the repo and reads taste.md, people/, topics/ and new lines in feedback.jsonl."],
   ["Collect", "pnpm agent:collect fetches the Hacker News front page, name searches on Hacker News, subreddits, RSS and Atom feeds (blogs, GitHub releases, YouTube) and Bluesky. It drops links that already appeared."],
-  ["Pick ten", "The agent scores the candidates against taste.md, keeps at most ten, writes a summary and a “why you” line for each, and fills in Following for people, topics and always-included sources."],
+  ["Select", "The editor reads the sources and chooses up to ten picks. Each gets a takeaway, a summary and a reason it fits my interests."],
+  ["Build", "One selection generates the edition, Videos and Podcasts. A YouTube link or podcast feed identifies the format. Each archive links back to the original recommendation."],
   ["Learn", "It compares my ratings with taste.md, rewrites the file, and logs what changed in taste-log/."],
-  ["Commit", "pnpm agent:validate and a build must pass. Then it pushes to main and GitHub Pages deploys."],
+  ["Commit", "pnpm agent:finish checks the content, downloads thumbnails and builds the site. The daily agent reviews the changes and pushes to main for GitHub Pages to deploy."],
+  ["Briefing", "Read one takeaway per pick. Save anything worth coming back to in Library, or finish without opening every link. These choices stay in this browser."],
+  ["Catch up", "After a break, While you were away brings together up to ten highlights from missed editions. Upcoming deadlines appear on Today."],
   ["Read", "I read the edition once. Now and then I run pnpm rate locally, score items from 0 to 10 and push feedback.jsonl."],
 ];
 ---

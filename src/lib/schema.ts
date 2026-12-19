@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { youtubeId } from "./videos";
 
 /**
 Shapes of everything under `content/`. The site build (content.config.ts) and
@@ -73,7 +74,7 @@ export const topicSchema = personSchema.extend({
 });
 export type Topic = z.infer<typeof topicSchema>;
 
-export const itemFormat = z.enum(["article", "talk", "video", "podcast"]);
+export const itemFormat = z.enum(["article", "talk", "video", "podcast", "book"]);
 export type ItemFormat = z.infer<typeof itemFormat>;
 /** Talks, videos and podcasts per edition, so long items don't crowd out reading. */
 export const MAX_WATCH_ITEMS = 3;
@@ -85,6 +86,28 @@ export const myPost = z.object({
   url: z.url().refine(url => url.startsWith(MY_POSTS_PREFIX), `must be a post under ${MY_POSTS_PREFIX}`),
 });
 export type MyPost = z.infer<typeof myPost>;
+
+const endorsement = z.object({
+  person: slug,
+  url: z.url().refine(url => url.startsWith("https://")),
+  reason: z.string().trim().min(1),
+});
+export const bookSchema = z.object({
+  author: z.string().trim().min(1),
+  publisher: z.string().trim().min(1),
+  endorsements: z.array(endorsement).min(2),
+}).refine(({ endorsements }) => {
+  const people = new Set(endorsements.map(entry => entry.person));
+  const sources = new Set(endorsements.map(entry => entry.url.split(/[?#]/)[0].replace(/\/$/, "")));
+  return people.size === endorsements.length && sources.size === endorsements.length;
+}, "Each endorsement needs a different person and a distinct recommendation link");
+
+export const isMedia = (format: ItemFormat) => format === "talk" || format === "video" || format === "podcast";
+
+/** A direct YouTube URL is enough. An explicit talk or podcast keeps its more specific format. */
+export function itemFormatFor(url: string, format: ItemFormat = "article"): ItemFormat {
+  return format === "article" && youtubeId(url) ? "video" : format;
+}
 
 export const itemSchema = z.object({
   title: z.string().min(1),
@@ -100,6 +123,8 @@ export const itemSchema = z.object({
   /** Reading time, or the running time of a talk, video or episode. */
   minutes: z.number().int().positive(),
   format: itemFormat.default("article"),
+  brief: z.string().trim().min(1).max(240),
+  book: bookSchema.optional(),
   /** Who speaks in a talk, video or episode. */
   speaker: z.string().optional(),
   /** The conference, show or channel it comes from, e.g. "Effect Days 2026". */
@@ -110,7 +135,9 @@ export const itemSchema = z.object({
   why: z.string().min(1),
   /** The reader's own alexop.dev posts this item builds on, linked under "Why you". */
   myPosts: z.array(myPost).max(2).default([]),
-});
+}).refine(item => (item.format === "book") === Boolean(item.book),
+  "Book picks must include the author, publisher and independent endorsements")
+  .transform(item => ({ ...item, format: itemFormatFor(item.url, item.format) }));
 export type Item = z.infer<typeof itemSchema>;
 
 export const followingSchema = z.object({
@@ -118,12 +145,18 @@ export const followingSchema = z.object({
   kind: z.enum(["person", "topic", "source"]),
   text: z.string().min(1),
   label: z.string().min(1),
+  speaker: z.string().min(1).optional(),
+  minutes: z.number().int().positive().optional(),
+  brief: z.string().trim().min(1).max(240).optional(),
+  actionDate: isoDate.optional(),
   url: z.url().optional(),
 });
 export type Following = z.infer<typeof followingSchema>;
 
 export const editionSchema = z.object({
   date: isoDate,
+  completedAt: z.iso.datetime().optional(),
+  missingSources: z.array(z.string().trim().min(1)).optional(),
   scanned: z.number().int().nonnegative(),
   sourceCount: z.number().int().nonnegative(),
   sections: z.array(z.object({ title: z.string().min(1), items: z.array(slug).min(1) })).min(1),
@@ -159,11 +192,32 @@ export const conferenceSchema = z.object({
   url: z.url().optional(),
   /** Last day to submit a talk, when known. */
   cfp: isoDate.optional(),
+  /** Berlin local cutoff. 24:00 means midnight at the end of the listed day. */
+  cfpTime: z.string().regex(/^(?:(?:[01]\d|2[0-3]):[0-5]\d|24:00)$/).optional(),
+  /** First day the organizer accepts submissions, when announced. */
+  cfpOpens: isoDate.optional(),
+  /** Evidence that the organizer is accepting talks, independent of event dates. */
+  cfpOpenAsOf: isoDate.optional(),
+  cfpUrl: z.url().refine(url => url.startsWith("https://")).optional(),
+  /** Only the listed days count for split events and meetup series. */
+  eventDays: z.array(z.object({ date: isoDate, onlineOnly: z.boolean().optional() })).min(1).optional(),
+  schedule: z.string().min(1).optional(),
+  pitch: z.object({ idea: z.string().min(1), post: myPost }).optional(),
+  /** Submission requirements, travel constraints or an announcement. */
+  notice: z.string().min(1).optional(),
+  newsUrl: z.url().optional(),
+  community: z.boolean().optional(),
+  appearances: z.array(z.object({ date: isoDate, title: z.string().min(1), url: z.url() })).optional(),
   /** What makes it interesting, e.g. "Vue & testing". */
   focus: z.array(z.string()).default([]),
   /** A channel topic with the conference's recorded talks. */
   channel: slug.optional(),
   /** Dates checked on the organizer's own page. */
   verified: z.boolean().default(false),
-});
+}).refine(({ eventDays, schedule, start, end }) => {
+  if (!eventDays) return !schedule;
+  const dates = eventDays.map(day => day.date);
+  return dates.every((date, index) => !index || date > dates[index - 1])
+    && (!start || dates[0] === start) && (!end || dates.at(-1) === end);
+}, "Split schedules need eventDays in ascending order matching any start and end dates");
 export type Conference = z.infer<typeof conferenceSchema>;

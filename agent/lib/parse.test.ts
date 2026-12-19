@@ -1,5 +1,6 @@
+import { normalizeUrl } from "@lib/links";
 import { describe, expect, it } from "vitest";
-import { blueskyCandidates, durationMinutes, mergeCandidates, normalizeUrl, parseFeed, type Candidate } from "./parse";
+import { blueskyCandidates, durationMinutes, youtubeMinutes, mergeCandidates, parseFeed, type Candidate } from "./parse";
 
 const RSS = `<?xml version="1.0"?><rss version="2.0"><channel><title>claude.dev Blog</title>
 <item><title><![CDATA[Rethinking Claude Code &amp; you]]></title>
@@ -94,4 +95,10 @@ describe("talks and podcasts", () => {
     expect(parseFeed(podcast)[0]).toMatchObject({ title: "Episode 1", minutes: 56 });
     expect(parseFeed(youtube)[0]).toMatchObject({ thumbnail: "https://i3.ytimg.com/vi/Zk8ceP_1vUY/hqdefault.jpg" });
   });
+});
+
+it("only uses the runtime of the requested YouTube video", () => {
+  const page = '{"lengthSeconds":"150","videoDetails":{"videoId":"Zk8ceP_1vUY","lengthSeconds":"1320"}}';
+  expect(youtubeMinutes(page, "Zk8ceP_1vUY")).toBe(22);
+  expect(youtubeMinutes(page, "DIfl32XgH_E")).toBeUndefined();
 });

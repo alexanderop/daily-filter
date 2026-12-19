@@ -16,7 +16,7 @@ const topic = site.topics.find(entry => entry.id === Astro.props.id)!;
 const items = [...site.items.values()]
   .filter(item => item.data.topics.includes(topic.id))
   .sort((a, b) => b.data.date.localeCompare(a.data.date));
-const labels = { topic: "Topic", source: "Source" } as const;
+const labels = { topic: "Topic", source: "Source", channel: "YouTube channel", podcast: "Podcast" } as const;
 const kindLabel = topic.data.always ? "Source · every new post is included" : labels[topic.data.kind];
 ---
 

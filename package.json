@@ -6,7 +6,7 @@
   "packageManager": "pnpm@10.23.0",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "node scripts/clear-content-cache.mjs && astro build",
     "sync": "astro sync",
     "typecheck": "astro check && vue-tsc --noEmit -p tsconfig.vue.json",
     "lint:architecture": "node scripts/check-architecture.mjs",

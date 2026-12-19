@@ -24,10 +24,12 @@ them in the edition note if a whole kind of source is missing.
 ## 2. Know the reader
 
 Read `content/taste.md` first: it describes the reader and what to pick. Then
-fetch https://alexop.dev/llms.txt and skim the 20 newest post titles and
+read `.cache/my-posts.json` (written by `pnpm agent:collect` from
+https://alexop.dev/llms.txt) and skim the 20 newest post titles and
 descriptions. They show what the reader is working on right now. An item that
 extends, contradicts or updates one of those posts is a strong pick; name the
-post in "why".
+post in "why" and link it under `myPosts` (title and URL copied exactly from
+`.cache/my-posts.json`, at most two). `pnpm agent:validate` rejects any other URL.
 
 ## 3. Learn from scores
 
@@ -89,7 +91,10 @@ person: simon-willison        # only if the author is in content/people/
 topics: [local-first]         # only ids from content/topics/
 tags: [evals]
 minutes: 12                   # honest reading time
-why: "One sentence naming the taste.md line this matches."
+why: "One sentence naming the taste.md line or the post of his this matches."
+myPosts:                      # only when "why" names one of his posts
+  - title: "Formal Verification for Vue Developers: No Math Required"
+    url: "https://alexop.dev/posts/formal-verification-for-web-developers"
 ---
 Two to four plain sentences: what the piece says, with its key numbers.
 No hype, no "this article explores".

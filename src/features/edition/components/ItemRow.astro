@@ -31,6 +31,14 @@ const { data } = item;
       {data.tags.map(tag => <span>#{tag}</span>)}
     </div>
     <p class="why"><b>Why you:</b> {data.why}</p>
+    {data.myPosts.length > 0 && (
+      <p class="my-posts">
+        Your post{data.myPosts.length > 1 && "s"}:{" "}
+        {data.myPosts.map((post, index) => (
+          <>{index > 0 && " · "}<a href={post.url}>{post.title}</a></>
+        ))}
+      </p>
+    )}
     <details>
       <summary>Summary</summary>
       <div class="summary"><Content /></div>
@@ -91,6 +99,16 @@ const { data } = item;
   }
   .why {
     margin: 0.5rem 0 0;
+  }
+  .my-posts {
+    margin: 0.35rem 0 0;
+    font-size: 0.9rem;
+    color: var(--color-muted-foreground);
+  }
+  .my-posts a {
+    color: var(--color-primary);
+    text-decoration-style: dashed;
+    text-underline-offset: 3px;
   }
   .why b {
     color: var(--color-primary);

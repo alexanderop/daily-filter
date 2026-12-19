@@ -10,6 +10,7 @@ import { itemSchema, personSchema, topicSchema, type Activity, type Feed } from 
 import { tryCatch } from "@utils/tryCatch";
 import { CONTENT_DIR, loadDir, setFrontmatterField } from "./lib/content";
 import { mergeActivity } from "./lib/discover";
+import { MY_POSTS_SOURCE, parseMyPosts } from "./lib/my-posts";
 import {
   blueskyCandidates,
   hnCandidates,
@@ -155,6 +156,14 @@ async function recordFeedPosts(feedPosts: Map<string, { dir: "people" | "topics"
   return updated;
 }
 
+/** The reader's own posts, so "why" lines can link the post an item builds on. */
+async function saveMyPosts(): Promise<number> {
+  const [failed, llmsTxt] = await tryCatch(getText(MY_POSTS_SOURCE));
+  const posts = failed ? [] : parseMyPosts(llmsTxt);
+  if (posts.length) await writeFile(join(CONTENT_DIR, "..", ".cache", "my-posts.json"), `${JSON.stringify(posts, null, 2)}\n`);
+  return posts.length;
+}
+
 async function main() {
   const flag = process.argv.indexOf("--hours");
   const config = sourcesFile.parse(JSON.parse(await readFile(join(import.meta.dirname, "sources.json"), "utf8")));
@@ -215,13 +224,27 @@ async function main() {
     candidates,
   };
   await mkdir(join(CONTENT_DIR, "..", ".cache"), { recursive: true });
+  const myPostCount = await saveMyPosts();
   await writeFile(join(CONTENT_DIR, "..", ".cache", "candidates.json"), `${JSON.stringify(output, null, 2)}\n`);
 
+  report(output, updated, myPostCount, [...people.problems, ...topics.problems, ...items.problems]);
+}
+
+interface Output {
+  since: string;
+  scanned: number;
+  sourceCount: number;
+  errors: { source: string; error?: string }[];
+  candidates: Candidate[];
+}
+
+function report(output: Output, updated: string[], myPostCount: number, problems: string[]) {
+  const fromFollows = output.candidates.filter(candidate => candidate.follow).length;
   console.log(`Scanned ${output.scanned} links from ${output.sourceCount} sources since ${output.since}.`);
-  console.log(`${candidates.length} new candidates (${candidates.filter(c => c.follow).length} from follows) → .cache/candidates.json`);
+  console.log(`${output.candidates.length} new candidates (${fromFollows} from follows) → .cache/candidates.json`);
   if (updated.length) console.log(`New feed posts added to activity: ${updated.join(", ")}`);
+  console.log(myPostCount ? `${myPostCount} of the reader's posts → .cache/my-posts.json` : `  ! Could not read ${MY_POSTS_SOURCE}`);
   for (const { source, error } of output.errors) console.log(`  ! ${source}: ${error}`);
-  const problems = [...people.problems, ...topics.problems, ...items.problems];
   for (const problem of problems) console.log(`  ! ${problem}`);
 }
 

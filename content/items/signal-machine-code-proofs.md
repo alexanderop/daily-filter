@@ -7,5 +7,8 @@ sources:
 tags: [formal-verification, agents, security]
 minutes: 3
 why: "Extends 'Formal Verification for Vue Developers': agents wrote the proofs, humans vetted the spec, which is the split his post argues for."
+myPosts:
+  - title: "Formal Verification for Vue Developers: No Math Required"
+    url: "https://alexop.dev/posts/formal-verification-for-web-developers"
 ---
 The abstract describes AlphaProof Code, where humans and AI agents write specifications in Lean and autonomous agents write the machine-checked proofs. The team used it to prove key security properties of the unmodified compiled Arm machine code of libsignal. That took about 4.0 million lines of Lean proofs, about 15,000 lines of human-vetted Signal-specific specification and a reusable 15,000-line model of Arm semantics. Summary is from the arXiv abstract only.

@@ -70,6 +70,14 @@ export const topicSchema = personSchema.extend({
 });
 export type Topic = z.infer<typeof topicSchema>;
 
+export const MY_POSTS_PREFIX = "https://alexop.dev/posts/";
+
+export const myPost = z.object({
+  title: z.string().min(1),
+  url: z.url().refine(url => url.startsWith(MY_POSTS_PREFIX), `must be a post under ${MY_POSTS_PREFIX}`),
+});
+export type MyPost = z.infer<typeof myPost>;
+
 export const itemSchema = z.object({
   title: z.string().min(1),
   url: z.url(),
@@ -84,6 +92,8 @@ export const itemSchema = z.object({
   minutes: z.number().int().positive(),
   /** Why the agent thinks this matters to the reader, in one sentence. */
   why: z.string().min(1),
+  /** The reader's own alexop.dev posts this item builds on, linked under "Why you". */
+  myPosts: z.array(myPost).max(2).default([]),
 });
 export type Item = z.infer<typeof itemSchema>;
 

@@ -37,6 +37,7 @@ function itemLines(item: ItemEntry, number: number, names: Map<string, string>):
     `${number}. [${data.title}](${data.url}) (${domainOf(data.url)})${from}`,
     `   - Sources: ${sources} · ${data.minutes} min${tags ? ` ·${tags}` : ""}`,
     `   - Why: ${data.why}`,
+    ...data.myPosts.map(post => `   - Builds on my post: [${post.title}](${post.url})`),
     `   - Summary: ${(item.body ?? "").trim().replaceAll(/\s*\n\s*/g, " ")}`,
     "",
   ];

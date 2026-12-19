@@ -7,6 +7,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { allEditionProblems, parseFeedback } from "@lib/rules";
 import { editionSchema, itemSchema, personSchema, tasteLogSchema, topicSchema, type Item } from "@lib/schema";
+import { z } from "zod";
 import { tryCatch } from "@utils/tryCatch";
 import { CONTENT_DIR, loadDir, type Loaded } from "./lib/content";
 
@@ -28,6 +29,7 @@ export async function contentProblems(): Promise<string[]> {
     if (id !== data.date) problems.push(`content/editions/${id}.md: file name must be its date (${data.date})`);
   }
   problems.push(...items.entries.flatMap(entry => itemProblems(entry, follows, topicIds)));
+  problems.push(...(await myPostProblems(items.entries)));
   problems.push(...(await fileProblems()));
   return problems;
 }
@@ -39,6 +41,22 @@ function itemProblems({ id, data, body }: Loaded<Item>, follows: Set<string>, to
     ...data.topics.filter(topic => !topicIds.has(topic)).map(topic => `${where}: topic ${topic} has no file`),
     ...(body.trim() ? [] : [`${where}: the summary (body) is empty`]),
   ];
+}
+
+/**
+Every linked post must be one of the reader's real posts. The list comes from
+.cache/my-posts.json, written by pnpm agent:collect; without it, only the
+schema's alexop.dev/posts/ prefix is checked.
+*/
+async function myPostProblems(items: Loaded<Item>[]): Promise<string[]> {
+  const [missing, text] = await tryCatch(readFile(join(CONTENT_DIR, "..", ".cache", "my-posts.json"), "utf8"));
+  if (missing) return [];
+  const known = new Set(z.array(z.object({ url: z.string() })).parse(JSON.parse(text)).map(post => post.url));
+  return items.flatMap(({ id, data }) =>
+    data.myPosts
+      .filter(post => !known.has(post.url))
+      .map(post => `content/items/${id}.md: ${post.url} is not one of the reader's posts in alexop.dev/llms.txt`)
+  );
 }
 
 async function fileProblems(): Promise<string[]> {

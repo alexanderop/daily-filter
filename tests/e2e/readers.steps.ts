@@ -10,7 +10,7 @@ Given("I open today's edition", async ({ page }) => {
 
 Given("I open today's edition as a reader", async ({ page }) => {
   await page.goto("./");
-  // Islands are hydrated once read progress renders; a reader has no token by then.
+  // The read-progress island renders once hydration is done.
   await expect(progress(page)).toBeVisible();
 });
 
@@ -24,11 +24,6 @@ Then("I see at most 10 items and an end-of-edition message", async ({ page }) =>
   await expect(items.first()).toBeVisible();
   expect(await items.count()).toBeLessThanOrEqual(10);
   await expect(page.getByText("That's it for today.")).toBeVisible();
-});
-
-Then("no rating controls are shown to readers", async ({ page }) => {
-  await expect(page.getByRole("button", { name: /^Rate / })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Save to GitHub" })).toHaveCount(0);
 });
 
 When("I open the first item", async ({ page, context }) => {

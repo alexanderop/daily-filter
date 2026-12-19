@@ -3,7 +3,7 @@
 A personal, Hacker-News-style daily edition. A scheduled agent picks at most ten
 links a day, reports what followed people and topics did, and learns the
 reader's taste from 0–10 scores. Readers should finish an edition in one
-sitting on a phone. The owner scores items in admin mode; scores are commits.
+sitting on a phone. The owner scores items locally with `pnpm rate`; scores are commits.
 
 ## Before editing
 
@@ -17,15 +17,15 @@ sitting on a phone. The owner scores items in admin mode; scores are commits.
 - `content/` is data, written by the agent and validated by the schemas in
   [src/lib/schema.ts](src/lib/schema.ts). The site build and `pnpm agent:validate`
   use the same schemas and rules ([src/lib/rules.ts](src/lib/rules.ts)).
-- `src/features/<feature>/` owns behavior: `edition` (reading, scoring, saving),
-  `follows` (people and topics), `admin` (the token sign-in page).
-- Hosting is GitHub Pages under `/daily-filter/`: no server. Link with
-  `withBase()` from `src/lib/paths.ts`. Scores are committed from the browser
-  through `src/lib/github.ts` with the owner's fine-grained token.
+- `src/features/<feature>/` owns behavior: `edition` (reading, progress) and
+  `follows` (people and topics).
+- Hosting is GitHub Pages under `/daily-filter/`: a static site, no server and
+  no admin. Link with `withBase()` from `src/lib/paths.ts`. Scores come from
+  `pnpm rate` on the owner's laptop ([agent/rate.ts](agent/rate.ts)).
   Features never import each other; pages compose them.
 - `src/lib`, `src/components`, `src/utils` are shared and never import features.
   `agent/` imports only `src/lib` and `src/utils`. [scripts/check-architecture.mjs](scripts/check-architecture.mjs) enforces this.
-- Hydrate only interactive parts (rating, read progress, admin panel). Pages
+- Hydrate only interactive parts (read progress). Pages
   stay readable without JavaScript.
 - Styles: tokens in [src/styles/tokens.css](src/styles/tokens.css), copied from alexop.dev.
 - Every page agents care about has a Markdown twin; keep `/llms.txt` current.
@@ -36,10 +36,8 @@ Read [TESTING.md](TESTING.md). In short:
 
 | Change | Run |
 | --- | --- |
-| Rules, schemas, parsers, GitHub writes | `pnpm test:unit` |
-| Rating islands, storage, focus | `pnpm test:browser` |
+| Rules, schemas, parsers, `pnpm rate` input | `pnpm test:unit` |
 | Pages, navigation, Markdown routes | `pnpm check:production` |
 | Anything | `pnpm check` before handoff |
 
-Use the fake GitHub in `tests/support/` for repository writes. Never call the
-real GitHub, Reddit or a paid API from a test.
+Never call GitHub, Reddit or a paid API from a test.

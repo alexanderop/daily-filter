@@ -9,7 +9,7 @@
       "@styles/*": ["./src/styles/*"],
       "@utils/*": ["./src/utils/*"]
     },
-    "types": ["node", "vitest/globals", "vitest/browser"]
+    "types": ["node", "vitest/globals"]
   },
   "include": [".astro/types.d.ts", "src/**/*", "tests/**/*.ts", "agent/**/*.ts"],
   "exclude": ["dist", "node_modules"]

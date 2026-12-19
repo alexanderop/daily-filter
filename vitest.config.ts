@@ -1,6 +1,4 @@
 import { resolve } from "node:path";
-import vue from "@vitejs/plugin-vue";
-import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
 
 const root = import.meta.dirname;
@@ -14,7 +12,7 @@ const alias = {
   "@utils": resolve(root, "src/utils"),
 };
 
-/** Pure rules, parsers and server code run in Node. Everything else runs in Chromium. */
+/** Rules and parsers run in Node; pages are covered by the Playwright journeys. */
 const NODE_TESTS = ["src/lib/**/*.test.ts", "agent/**/*.test.ts"];
 
 export default defineConfig({
@@ -23,21 +21,6 @@ export default defineConfig({
       {
         resolve: { alias },
         test: { name: "node", environment: "node", include: NODE_TESTS },
-      },
-      {
-        plugins: [vue()],
-        resolve: { alias },
-        test: {
-          name: "browser",
-          include: ["src/**/*.test.ts"],
-          exclude: NODE_TESTS,
-          browser: {
-            enabled: true,
-            provider: playwright(),
-            instances: [{ browser: "chromium" }],
-            headless: true,
-          },
-        },
       },
     ],
   },

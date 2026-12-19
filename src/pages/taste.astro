@@ -36,7 +36,7 @@ const changes = await Promise.all(log.map(async entry => ({ entry, Content: (awa
         </div>
       ))}
     </div>
-  ) : <p class="muted">No ratings yet. Sign in as admin and rate today's edition.</p>}
+  ) : <p class="muted">No scores yet. Run <code>pnpm rate</code> locally to score an edition.</p>}
 
   <h2 class="section-label">Recent changes to taste.md</h2>
   {changes.length ? (

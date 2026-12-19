@@ -4,7 +4,6 @@ import { render } from "astro:content";
 import { formatDay, type EditionView, type Site } from "@lib/site";
 import ItemRow from "./ItemRow.astro";
 import ReadProgress from "./ReadProgress.vue";
-import SaveBar from "./SaveBar.vue";
 
 interface Props {
   edition: EditionView;
@@ -37,7 +36,6 @@ let number = 0;
 {edition.following.length > 0 && (
   <section aria-labelledby="following-title">
     <h2 id="following-title" class="section-label">Following since yesterday</h2>
-    <p class="note">Always-include sources, people and topics. Not counted in the {edition.itemCount}.</p>
     <ul class="following">
       {edition.following.map(entry => (
         <li>
@@ -60,9 +58,7 @@ let number = 0;
         <ItemRow
           item={item}
           number={++number}
-          date={edition.date}
           personName={item.data.person ? names.get(item.data.person) : undefined}
-          saved={site.ratings.get(item.id)}
         />
       ))}
     </ol>
@@ -78,7 +74,6 @@ let number = 0;
   </span>
 </div>
 
-<SaveBar client:idle date={edition.date} />
 
 <style>
   .stats {

@@ -2,18 +2,14 @@
 import { withBase } from "@lib/paths";
 import { render } from "astro:content";
 import { domainOf, type ItemEntry } from "@lib/site";
-import type { Rating } from "@lib/schema";
-import RateScore from "./RateScore.vue";
 
 interface Props {
   item: ItemEntry;
   number: number;
-  date: string;
   personName?: string;
-  saved?: Rating;
 }
 
-const { item, number, date, personName, saved } = Astro.props;
+const { item, number, personName } = Astro.props;
 const { Content } = await render(item);
 const { data } = item;
 ---
@@ -40,15 +36,12 @@ const { data } = item;
       <div class="summary"><Content /></div>
     </details>
   </div>
-  <div class="actions">
-    <RateScore client:idle date={date} item={item.id} title={data.title} saved={saved} />
-  </div>
 </li>
 
 <style>
   .item {
     display: grid;
-    grid-template-columns: 2.2em minmax(0, 1fr) auto;
+    grid-template-columns: 2.2em minmax(0, 1fr);
     gap: 0.25rem 0.625rem;
     padding: 1rem 0;
     border-top: 1px solid var(--color-border);
@@ -117,9 +110,6 @@ const { data } = item;
   @media (max-width: 600px) {
     .item {
       grid-template-columns: 1.8em minmax(0, 1fr);
-    }
-    .actions {
-      grid-column: 2;
     }
   }
 </style>

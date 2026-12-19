@@ -31,8 +31,10 @@ post in "why".
 
 ## 3. Learn from scores
 
-Read the newest file in `content/taste-log/`, and the lines
-in `content/feedback.jsonl` written after that log's date. Each line scores an
+Read the newest file in `content/taste-log/` and the lines in
+`content/feedback.jsonl` written after that log's date. The reader adds scores
+now and then from his laptop with `pnpm rate`; on days without new scores,
+change nothing here. Each line scores an
 item in `content/items/<item>.md` from 0 to 10; the last line for an item wins.
 Read the scale as: 9–10 exactly right, 7–8 good, 4–6 fine but not worth a slot,
 0–3 should not have been picked. Weigh the extremes most, and compare items
@@ -100,8 +102,13 @@ For `content/people/*.md` and `content/topics/*.md`:
 - Every post from a source with `always: true` that has not appeared in an
   earlier edition's Following goes in, even if it is older than the collect
   window (check the feed directly).
-- One line per person or topic that did something meaningful: a release, post,
-  talk, video, new repository. Skip chat, jokes and reposts.
+- Add a line for a person or topic only when the reader would want to know
+  about it, judged by `taste.md`: a release, post, talk, video or repository
+  that touches the "Show more of" list. A patch release, a changelog entry for
+  a product he doesn't use, chat, jokes and reposts stay out. Three good lines
+  beat eight dutiful ones; an empty Following on a quiet day is fine.
+- Still record every meaningful activity in the person's or topic's file (next
+  point), even when it does not make Following.
 - Update the file: rewrite `now:` (one sentence, present tense), set
   `updated: DATE`, add new `activity` entries at the top, keep the newest ten.
   Skip entries already listed in `activity`.

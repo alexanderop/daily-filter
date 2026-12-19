@@ -6,7 +6,6 @@ Feature: Reading the daily edition
   Scenario: Today's edition is finite and tracks what I opened
     Given I open today's edition as a reader
     Then I see at most 10 items and an end-of-edition message
-    And no rating controls are shown to readers
     When I open the first item
     And I reload the page
     Then the edition shows the first item as opened

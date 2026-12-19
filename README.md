@@ -6,8 +6,9 @@ taste, plus what the people and topics I follow did since yesterday.
 **Live:** https://alexanderop.github.io/daily-filter/
 
 - **Read:** today's edition, then Archive, People, Topics, Taste.
-- **Score:** open `/admin/`, paste a GitHub token once, give items 0–10, press
-  Save. That commits to `content/feedback.jsonl`.
+- **Score:** locally, `pnpm rate` (or `pnpm rate 2026-12-19`) walks through an
+  edition and appends 0–10 scores to `content/feedback.jsonl`. Commit and push;
+  the next run learns from them.
 - **Agents:** `/llms.txt`, `/editions/<date>.md`, `/taste.md`, `/rss.xml`.
 
 ## How it runs
@@ -17,14 +18,6 @@ taste, plus what the people and topics I follow did since yesterday.
    edition and pushes to `main`.
 2. [.github/workflows/pages.yml](.github/workflows/pages.yml) checks, builds and
    deploys to GitHub Pages.
-
-## Admin token
-
-Create a fine-grained token at https://github.com/settings/personal-access-tokens/new
-with **Repository access: only `alexanderop/daily-filter`** and
-**Contents: read and write**. Nothing else. It is stored in your browser's
-localStorage. Every page on alexanderop.github.io shares that storage, so keep
-the token limited to this repository.
 
 ## Daily schedule
 

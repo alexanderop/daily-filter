@@ -148,3 +148,22 @@ export const feedbackLine = z.object({
   at: z.string(),
 });
 export type FeedbackLine = z.infer<typeof feedbackLine>;
+
+export const conferenceSchema = z.object({
+  name: z.string().min(1),
+  /** Missing until the organizer announces dates. */
+  start: isoDate.optional(),
+  end: isoDate.optional(),
+  place: z.string().min(1),
+  online: z.boolean().default(false),
+  url: z.url().optional(),
+  /** Last day to submit a talk, when known. */
+  cfp: isoDate.optional(),
+  /** What makes it interesting, e.g. "Vue & testing". */
+  focus: z.array(z.string()).default([]),
+  /** A channel topic with the conference's recorded talks. */
+  channel: slug.optional(),
+  /** Dates checked on the organizer's own page. */
+  verified: z.boolean().default(false),
+});
+export type Conference = z.infer<typeof conferenceSchema>;

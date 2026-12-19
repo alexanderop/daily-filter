@@ -1,0 +1,240 @@
+---
+import { getCollection } from "astro:content";
+import Layout from "@layouts/Layout.astro";
+import { dateRange, daysUntil, groupConferences } from "@lib/conferences";
+import { withBase } from "@lib/paths";
+import { formatDay, loadSite } from "@lib/site";
+
+const site = await loadSite();
+const today = site.editions[0]?.date ?? new Date().toISOString().slice(0, 10);
+const conferences = await getCollection("conferences");
+const groups = groupConferences(conferences, today);
+const topics = new Map(site.topics.map(topic => [topic.id, topic]));
+
+const months = new Map<string, typeof groups.upcoming>();
+for (const conference of groups.upcoming) {
+  const month = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", month: "long", year: "numeric" }).format(
+    new Date(`${conference.data.start}T00:00:00Z`)
+  );
+  months.set(month, [...(months.get(month) ?? []), conference]);
+}
+
+const cfpLabel = (cfp: string | undefined) => {
+  if (!cfp) return "";
+  const days = daysUntil(cfp, today);
+  if (days < 0) return `CFP closed ${formatDay(cfp, "short")}`;
+  return days === 0 ? "CFP closes today" : `CFP open, ${days} day${days === 1 ? "" : "s"} left`;
+};
+const channels = [...new Set(conferences.flatMap(conference => conference.data.channel ?? []))].flatMap(id => topics.get(id) ?? []);
+---
+
+<Layout title="Conferences">
+  <h1 class="page-title">Conferences</h1>
+  <p class="lead">Conferences worth watching or speaking at: AI-assisted development, agents and MCP, testing, Vue and TypeScript. Dates come from my speaking tracker and confs.tech; “unconfirmed” means nobody has checked them on the organizer's site yet.</p>
+
+  {groups.cfpOpen.length > 0 && (
+    <section aria-labelledby="cfp-title">
+      <h2 id="cfp-title" class="section-label">Calls for papers still open</h2>
+      <ul class="cfp">
+        {groups.cfpOpen.map(({ data }) => (
+          <li>
+            <strong class="days">{daysUntil(data.cfp ?? today, today)}<small>days</small></strong>
+            <span>
+              {data.url ? <a href={data.url}>{data.name}</a> : data.name}
+              <span class="muted"> · closes {formatDay(data.cfp ?? today, "short")} · {data.place}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  <h2 class="section-label">Upcoming</h2>
+  {[...months].map(([month, list]) => (
+    <section class="month">
+      <h3>{month}</h3>
+      <ul class="list">
+        {list.map(({ data }) => (
+          <li class="conf">
+            <span class="when">{dateRange(data.start ?? today, data.end)}</span>
+            <div>
+              <div class="name">
+                {data.url ? <a href={data.url}>{data.name}</a> : data.name}
+                {!data.verified && <span class="flag">unconfirmed</span>}
+              </div>
+              <div class="muted">
+                {data.place}{data.online && " · also online"}
+                {data.focus.length > 0 && ` · ${data.focus.join(", ")}`}
+              </div>
+              <div class="extra">
+                {data.cfp && <span class:list={["cfp-state", { open: daysUntil(data.cfp, today) >= 0 }]}>{cfpLabel(data.cfp)}</span>}
+                {data.channel && topics.has(data.channel) && <a href={withBase(`/topics/${data.channel}/`)}>Past talks</a>}
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+
+  {groups.undated.length > 0 && (
+    <>
+      <h2 class="section-label">Dates not announced yet</h2>
+      <ul class="list">
+        {groups.undated.map(({ data }) => (
+          <li class="conf">
+            <span class="when">TBA</span>
+            <div>
+              <div class="name">{data.url ? <a href={data.url}>{data.name}</a> : data.name}</div>
+              <div class="muted">{data.place}{data.focus.length > 0 && ` · ${data.focus.join(", ")}`}</div>
+              {data.channel && topics.has(data.channel) && (
+                <div class="extra"><a href={withBase(`/topics/${data.channel}/`)}>Past talks</a></div>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </>
+  )}
+
+  {channels.length > 0 && (
+    <section aria-labelledby="recordings-title">
+      <h2 id="recordings-title" class="section-label">Latest recorded talks</h2>
+      <ul class="recordings">
+        {channels.map(topic => (
+          <li>
+            <a class="channel" href={withBase(`/topics/${topic.id}/`)}>{topic.data.name}</a>
+            <ul>
+              {[...topic.data.activity]
+                .sort((a, b) => b.date.localeCompare(a.date))
+                .slice(0, 3)
+                .map(entry => (
+                  <li>{entry.url ? <a href={entry.url}>{entry.text}</a> : entry.text} <span class="muted">· {formatDay(entry.date, "short")}</span></li>
+                ))}
+            </ul>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  {groups.past.length > 0 && (
+    <details class="past">
+      <summary>Past conferences ({groups.past.length})</summary>
+      <ul class="list">
+        {groups.past.map(({ data }) => <li>{dateRange(data.start ?? today, data.end)} · {data.name} · {data.place}</li>)}
+      </ul>
+    </details>
+  )}
+</Layout>
+
+<style>
+  .muted {
+    color: var(--color-muted-foreground);
+    font-size: 0.9rem;
+  }
+  .cfp {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 0.5rem;
+  }
+  .cfp li {
+    display: grid;
+    grid-template-columns: 4rem minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: center;
+    padding: 0.6rem 0.9rem;
+    background: var(--color-surface);
+    border-radius: var(--radius-card);
+  }
+  .days {
+    display: grid;
+    justify-items: center;
+    font-size: 1.4rem;
+    color: var(--color-primary);
+    line-height: 1;
+  }
+  .days small {
+    font-size: 0.7rem;
+    color: var(--color-muted-foreground);
+    font-weight: 400;
+  }
+  .month h3 {
+    margin: 1.25rem 0 0.25rem;
+    font-size: 1rem;
+    color: var(--color-muted-foreground);
+  }
+  .conf {
+    display: grid;
+    grid-template-columns: 8.5rem minmax(0, 1fr);
+    gap: 0.25rem 1rem;
+  }
+  .when {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: var(--color-muted-foreground);
+    padding-top: 0.15rem;
+  }
+  .name {
+    font-weight: 600;
+  }
+  .name a,
+  .cfp a {
+    text-decoration-color: var(--color-border);
+  }
+  .flag {
+    margin-left: 0.5rem;
+    font-size: 0.7rem;
+    font-weight: 400;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    padding: 0 0.35rem;
+    color: var(--color-muted-foreground);
+  }
+  .extra {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    font-size: 0.85rem;
+    margin-top: 0.15rem;
+  }
+  .extra a {
+    color: var(--color-muted-foreground);
+  }
+  .cfp-state {
+    color: var(--color-muted-foreground);
+  }
+  .cfp-state.open {
+    color: var(--color-success);
+  }
+  .recordings {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 1rem;
+  }
+  .recordings ul {
+    margin: 0.25rem 0 0;
+    padding-left: 1.1rem;
+    font-size: 0.92rem;
+  }
+  .channel {
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .past {
+    margin-top: 2rem;
+  }
+  .past summary {
+    cursor: pointer;
+    color: var(--color-muted-foreground);
+  }
+  @media (max-width: 600px) {
+    .conf {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

@@ -6,7 +6,7 @@ no broken references). Exits 1 with a list of problems otherwise.
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { allEditionProblems, parseFeedback } from "@lib/rules";
-import { editionSchema, itemSchema, personSchema, tasteLogSchema, topicSchema, type Item } from "@lib/schema";
+import { conferenceSchema, editionSchema, itemSchema, personSchema, tasteLogSchema, topicSchema, type Item } from "@lib/schema";
 import { z } from "zod";
 import { tryCatch } from "@utils/tryCatch";
 import { CONTENT_DIR, loadDir, type Loaded } from "./lib/content";
@@ -30,6 +30,7 @@ export async function contentProblems(): Promise<string[]> {
   }
   problems.push(...items.entries.flatMap(entry => itemProblems(entry, follows, topicIds)));
   problems.push(...(await myPostProblems(items.entries)));
+  problems.push(...(await conferenceProblems(topicIds)));
   problems.push(...(await fileProblems()));
   return problems;
 }
@@ -57,6 +58,17 @@ async function myPostProblems(items: Loaded<Item>[]): Promise<string[]> {
       .filter(post => !known.has(post.url))
       .map(post => `content/items/${id}.md: ${post.url} is not one of the reader's posts in alexop.dev/llms.txt`)
   );
+}
+
+async function conferenceProblems(topicIds: Set<string>): Promise<string[]> {
+  const { entries, problems } = await loadDir("conferences", conferenceSchema);
+  for (const { id, data } of entries) {
+    const where = `content/conferences/${id}.md`;
+    if (data.start && data.end && data.end < data.start) problems.push(`${where}: ends before it starts`);
+    if (data.end && !data.start) problems.push(`${where}: has an end date but no start date`);
+    if (data.channel && !topicIds.has(data.channel)) problems.push(`${where}: channel ${data.channel} is not in topics/`);
+  }
+  return problems;
 }
 
 async function fileProblems(): Promise<string[]> {

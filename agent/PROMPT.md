@@ -158,6 +158,17 @@ following:
 One or two sentences only if something unusual happened (a source failed, a slow day).
 ```
 
+## Conferences (Mondays only)
+
+`content/conferences/` lists conferences worth watching or speaking at. Once a
+week, check https://confs.tech (data:
+`https://raw.githubusercontent.com/tech-conferences/conference-data/main/conferences/<year>/{javascript,typescript,general,testing}.json`)
+for new ones that match `taste.md`, and add them with `start`, `end`, `place`,
+`url`, `cfp` and `focus`. Set `verified: true` only after reading the dates on
+the organizer's own site. When an undated conference announces dates, add them.
+Link `channel` to a channel topic when the conference posts its talks on
+YouTube. Do not delete past conferences; the page files them under "Past".
+
 ## 7. Check and commit
 
 ```sh

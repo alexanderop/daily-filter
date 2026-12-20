@@ -4,11 +4,30 @@ reading new 0–10 scores in feedback.jsonl, and logs each change in taste-log/.
 ## Who reads this
 
 Alexander Opalic, a Vue and TypeScript developer who writes
-alexop.dev and speaks at conferences. 123 published posts; the tags he uses
-most are ai (48), vue (48), claude-code (29), typescript (26), testing (22),
-tooling (19) and architecture (16). He reads to find things worth trying in his
-own work or writing about. He has little time and does not want to be online
-all day.
+alexop.dev and speaks at conferences. He reads to find things worth trying in
+his own work or writing about, without having to be online all day.
+
+## Read the Knowledge Graph over time
+
+Use [Alexander's Knowledge Graph](https://alexop.dev/lab/knowledge-graph/) as
+the living map of his published interests, not as a new candidate feed. At
+selection time, check its Timeline and compare recent dated posts with older
+clusters. Use the [dated post archive](https://alexop.dev/posts/) or collected
+public posts if the interactive timeline is unavailable. Use this file alone
+if those sources are unavailable; do not block an edition on the graph.
+
+- Current signals: give more weight to themes that recur across recent posts
+  or revisit an older topic with a new technique. One new post is a lead, not
+  a permanent preference. Explicit requests, including practical AI-assisted
+  game development, outrank what the graph can infer.
+- Durable interests: keep recurring older themes such as Vue, TypeScript and
+  frontend testing in play. Lifetime tag counts, node size and a long-quiet
+  cluster do not establish what is a priority now.
+- Connections: prefer links Alexander wrote himself for evidence of a
+  relationship. Treat AI links as leads only and verify the actual posts.
+  Look for techniques that cross topics, such as applying browser-testing
+  habits to playtesting one game mechanic. In “Why you,” name the concrete
+  connection and link a relevant public post using `posts` when useful.
 
 ## Always include (never filtered, never counted in the ten)
 

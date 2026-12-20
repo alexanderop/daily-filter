@@ -80,6 +80,14 @@ if those sources are unavailable; do not block an edition on the graph.
 - Opinion threads with no primary source
 - Anything already shown in an earlier edition
 
+## After hours
+
+Occasionally add one spoiler-free “After hours” pick: a film, anime, or
+series with an idea worth thinking about. Prefer coherent worlds with their
+own rules, mysteries whose answers reframe earlier scenes, or moral choices
+with real consequences. Give one specific reason it fits. Skip the slot if
+nothing earns it. Do not include private viewing history or ratings.
+
 ## Rules
 
 - At most 10 items. Fewer is fine on a slow day.

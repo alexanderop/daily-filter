@@ -60,6 +60,13 @@ if those sources are unavailable; do not block an edition on the graph.
 - Building games with AI: playable prototypes, one mechanic at a time, repeatable
   browser or engine playtests, and practical sprite and audio workflows. Prefer
   write-ups with a playable demo, source code, or a reproducible example.
+- Learning Three.js and browser 3D by building small demos. Look for walkthroughs
+  that explain one technique step by step (morph targets and mesh deformation,
+  animation, lighting and materials, or rendering performance), with runnable
+  code or an inspectable demo and one change to try. Favor primary examples
+  with explanations over render showcases, release notes, and opaque templates.
+  Vue or TypeScript examples are welcome when they teach the underlying technique.
+  Give this current learning interest a discovery pass, not a daily slot.
 - Long-form essays on how AI changes the developer job, when they argue from
   evidence rather than vibes
 - Conference talks: Effect Days, ViteConf, Vue.js Amsterdam, AI Engineer;

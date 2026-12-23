@@ -4,7 +4,7 @@ import ActivityList from "@components/ActivityList.astro";
 import Avatar from "@components/Avatar.astro";
 import { profileLinks } from "@lib/profile";
 import ScoreMeter from "@components/ScoreMeter.astro";
-import { domainOf, formatDay, type ItemEntry } from "@lib/site";
+import { domainOf, formatDay, type CaptureEntry, type ItemEntry } from "@lib/site";
 import type { Feed, ProfileLinks } from "@lib/schema";
 import { activeness, feedLabel } from "../feeds";
 
@@ -20,10 +20,11 @@ interface Props {
   updated?: string;
   activity: { date: string; text: string; kind: string; url?: string }[];
   items: ItemEntry[];
+  captures?: CaptureEntry[];
   score?: { total: number; rated: number };
 }
 
-const { name, avatar, bio, links, today, kindLabel, feeds, now, updated, activity, items, score } = Astro.props;
+const { name, avatar, bio, links, today, kindLabel, feeds, now, updated, activity, items, captures = [], score } = Astro.props;
 const active = activeness(activity, today);
 const profile = profileLinks(links);
 const feedHref = (feed: Feed) => {
@@ -63,6 +64,16 @@ const feedHref = (feed: Feed) => {
   </ul>
 ) : <p class="muted">Nothing has made an edition yet.</p>}
 
+{captures.length > 0 && (
+  <>
+    <h2 class="section-label">Collected in Library</h2>
+    <ul class="list">
+      {captures.map(capture => (
+        <li><a href={withBase(`/library/#capture-${capture.id}`)}>{capture.data.title}</a><div class="muted">{capture.data.brief}</div></li>
+      ))}
+    </ul>
+  </>
+)}
 <h2 class="section-label">Feeds the agent reads</h2>
 <ul>
   {feeds.map(feed => <li><a href={feedHref(feed)}>{feedLabel(feed)}</a></li>)}

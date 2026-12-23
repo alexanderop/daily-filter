@@ -144,6 +144,32 @@ export const itemSchema = z.object({
   .transform(item => ({ ...item, format: itemFormatFor(item.url, item.format) }));
 export type Item = z.infer<typeof itemSchema>;
 
+// Public resources deliberately collected by the reader, independent of editions.
+// Never put an unlisted/private URL, access token or personal notes here.
+const publicResourceUrl = z.url().refine(value => {
+  const url = URL.parse(value);
+  return Boolean(url && url.protocol === "https:" && !url.username && !url.password
+    && url.hostname.includes(".") && !/^(localhost|127\.|0\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|\[)/i.test(url.hostname)
+    && ![...url.searchParams.keys()].some(key => /^(token|access_token|auth|secret|password|signature|sig|key|api_key|x-amz-.*)$/i.test(key)));
+}, "Use a public HTTPS resource URL without credentials or access tokens");
+
+export const captureSchema = z.object({
+  title: z.string().trim().min(1),
+  url: publicResourceUrl,
+  date: isoDate,
+  format: itemFormat.default("article"),
+  source: z.string().trim().min(1),
+  author: z.string().trim().min(1).optional(),
+  minutes: z.number().int().positive().optional(),
+  brief: z.string().trim().min(1).max(240),
+  summary: z.string().trim().min(1),
+  tags: z.array(z.string().trim().min(1)).default([]),
+  topics: z.array(slug).default([]),
+  person: slug.optional(),
+}).transform(data => ({ ...data, format: itemFormatFor(data.url, data.format) }));
+export type Capture = z.infer<typeof captureSchema>;
+
+
 export const followingSchema = z.object({
   ref: slug,
   kind: z.enum(["person", "topic", "source"]),

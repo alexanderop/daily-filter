@@ -3,9 +3,11 @@ import { join } from "node:path";
 import { getCollection, type CollectionEntry } from "astro:content";
 import { tryCatch } from "@utils/tryCatch";
 import { allEditionProblems, bookProblems, latestRatings, parseFeedback, editionItemIds, scoreOf, type Score } from "./rules";
-import { mediaArchive, type MediaKind } from "./media";
+import { includeCapturedMedia, mediaArchive, type MediaKind } from "./media";
+import { captureProblems, knowledgeArchive } from "./knowledge";
 import { isMedia, type Rating } from "./schema";
 
+export type CaptureEntry = CollectionEntry<"captures">;
 export type ItemEntry = CollectionEntry<"items">;
 export type PersonEntry = CollectionEntry<"people">;
 export type TopicEntry = CollectionEntry<"topics">;
@@ -29,6 +31,7 @@ export interface Site {
   /** Newest first. */
   editions: EditionView[];
   items: Map<string, ItemEntry>;
+  captures: CaptureEntry[];
   people: PersonEntry[];
   topics: TopicEntry[];
   ratings: Map<string, Rating>;
@@ -45,12 +48,13 @@ async function readRatings(): Promise<Map<string, Rating>> {
 }
 
 async function load(): Promise<Site> {
-  const [editionEntries, itemEntries, people, topics, ratings] = await Promise.all([
+  const [editionEntries, itemEntries, people, topics, ratings, captures] = await Promise.all([
     getCollection("editions"),
     getCollection("items"),
     getCollection("people"),
     getCollection("topics"),
     readRatings(),
+    getCollection("captures"),
   ]);
   const items = new Map(itemEntries.map(entry => [entry.id, entry]));
   const itemData = new Map(itemEntries.map(entry => [entry.id, entry.data]));
@@ -67,12 +71,13 @@ async function load(): Promise<Site> {
     if (entry.data.person && !follows.has(entry.data.person))
       problems.push(`item ${entry.id} names person ${entry.data.person}, which has no file`);
   }
+  problems.push(...captureProblems(captures, peopleIds, new Set(topics.map(topic => topic.id))));
   if (problems.length) throw new Error(`Content problems:\n${problems.join("\n")}`);
 
   const editions = editionEntries
     .map(entry => toView(entry, items, ratings))
     .toSorted((a, b) => b.date.localeCompare(a.date));
-  return { editions, items, people: people.toSorted(byActivity), topics: topics.toSorted(byActivity), ratings };
+  return { editions, items, captures, people: people.toSorted(byActivity), topics: topics.toSorted(byActivity), ratings };
 }
 
 function toView(
@@ -129,8 +134,13 @@ export const formatDay = (date: string, style: "long" | "short" = "long"): strin
 export const domainOf = (url: string): string => new URL(url).hostname.replace(/^www\./, "");
 
 export async function loadMedia(kind: MediaKind) {
-  const { editions, people, topics } = await loadSite();
+  const { editions, people, topics, captures } = await loadSite();
   const names = new Map([...people, ...topics].map(entry => [entry.id, entry.data.name]));
   const shows = new Set(topics.filter(topic => topic.data.kind === "podcast").map(topic => topic.id));
-  return mediaArchive(kind, editions, names, shows);
+  return includeCapturedMedia(kind, mediaArchive(kind, editions, names, shows), captures, shows);
+}
+
+export async function loadKnowledge() {
+  const { items, captures } = await loadSite();
+  return knowledgeArchive([...items.values()], captures);
 }

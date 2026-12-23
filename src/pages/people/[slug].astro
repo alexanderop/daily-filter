@@ -31,6 +31,7 @@ const items = [...site.items.values()]
     updated={person.data.updated}
     activity={person.data.activity}
     items={items}
+    captures={site.captures.filter(capture => capture.data.person === person.id)}
     score={scoreOf(items.map(item => item.id), site.ratings)}
   />
 </Layout>

@@ -1,12 +1,14 @@
 ---
 import Layout from "@layouts/Layout.astro";
 import type { LibraryItem } from "@lib/briefing";
-import { loadMedia } from "@lib/site";
+import { loadKnowledge, loadMedia, loadSite } from "@lib/site";
 import { mediaSaveId, type MediaKind } from "@lib/media";
+import { withBase } from "@lib/paths";
+import KnowledgeLibrary from "@features/knowledge/components/KnowledgeLibrary.vue";
 import Library from "@features/edition/components/Library.vue";
 
 async function mentions(format: MediaKind): Promise<LibraryItem[]> {
-  return (await loadMedia(format)).filter(entry => !entry.pickId).map(entry => ({
+  return (await loadMedia(format)).filter(entry => !entry.pickId && !entry.captureId).map(entry => ({
     id: mediaSaveId(entry), date: entry.date, title: entry.title, url: entry.url,
     format, minutes: entry.minutes, brief: entry.brief ?? entry.source, anchor: "following-title",
   }));
@@ -14,10 +16,20 @@ async function mentions(format: MediaKind): Promise<LibraryItem[]> {
 const mentionsById = new Map<string, LibraryItem>();
 for (const item of [...await mentions("video"), ...await mentions("podcast")]) mentionsById.set(item.id, item);
 const following = [...mentionsById.values()];
+const { people, topics } = await loadSite();
+const entries = await loadKnowledge();
+const personNames = Object.fromEntries(people.map(({ id, data }) => [id, data.name]));
+const topicNames = Object.fromEntries(topics.map(({ id, data }) => [id, data.name]));
 ---
-<Layout title="Library" description="Your saved picks in this browser.">
+<Layout title="Library" description="A searchable knowledge archive and saved picks." markdown={withBase("/library.md")}>
   <h1 class="page-title">Library</h1>
-  <p class="lead">Saved in this browser. Removing a pick leaves the original edition intact.</p>
-  <noscript>Enable JavaScript to see the picks saved on this device.</noscript>
-  <Library following={following} client:only="vue" />
+  <p class="lead">A second brain for useful ideas. Send links to the agent to collect them permanently; browse past Daily picks here too.</p>
+  <p><a href="#device-saves">Saved on this device ↓</a> · <a href={withBase("/library.md")}>Full Markdown archive</a></p>
+  <KnowledgeLibrary entries={entries} people={personNames} topics={topicNames} client:load />
+  <section id="device-saves">
+    <h2 class="section-label">Saved on this device</h2>
+    <p class="muted">Personal browser saves stay local. Removing one leaves the archive intact.</p>
+    <noscript>Enable JavaScript to see the picks saved on this device.</noscript>
+    <Library following={following} client:only="vue" />
+  </section>
 </Layout>

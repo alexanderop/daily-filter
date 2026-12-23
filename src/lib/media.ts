@@ -1,5 +1,5 @@
 import { normalizeUrl } from "./links";
-import type { Following, Item } from "./schema";
+import type { Capture, Following, Item } from "./schema";
 import { thumbnailKey, youtubeId } from "./videos";
 
 export type MediaKind = "video" | "podcast";
@@ -14,6 +14,7 @@ type MediaEdition = {
 export type MediaEntry = {
   key: string;
   pickId?: string;
+  captureId?: string;
   coverId?: string;
   date: string;
   title: string;
@@ -70,5 +71,20 @@ export function mediaArchive(kind: MediaKind, editions: MediaEdition[], names: M
   return [...entries.values()].toSorted((a, b) => b.date.localeCompare(a.date));
 }
 
+/** New manually collected media is already permanently saved. Keep existing
+ * edition entries and their local-save ids intact when the URLs coincide. */
+export function includeCapturedMedia(kind: MediaKind, entries: MediaEntry[], captures: { id: string; data: Capture }[], shows: Set<string>) {
+  const merged = new Map(entries.map(entry => [entry.key, entry]));
+  for (const { id, data } of captures) {
+    const identity = mediaIdentity(kind, data.url, data.format === "podcast", data.topics.find(ref => shows.has(ref)));
+    if (!identity || merged.has(identity.key)) continue;
+    merged.set(identity.key, {
+      ...identity, captureId: id, date: data.date, title: data.title, url: data.url, source: data.source,
+      speaker: data.author, minutes: data.minutes, brief: data.brief, tags: data.tags,
+    });
+  }
+  return [...merged.values()].toSorted((a, b) => b.date.localeCompare(a.date));
+}
+
 export const mediaSaveId = (entry: MediaEntry) => entry.pickId ?? entry.key;
-export const mediaPath = (entry: MediaEntry) => `/editions/${entry.date}/#${entry.pickId ?? "following-title"}`;
+export const mediaPath = (entry: MediaEntry) => entry.captureId ? `/library/#capture-${entry.captureId}` : `/editions/${entry.date}/#${entry.pickId ?? "following-title"}`;

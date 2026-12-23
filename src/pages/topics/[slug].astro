@@ -33,6 +33,7 @@ const kindLabel = topic.data.always ? "Source · every new post is included" : l
     updated={topic.data.updated}
     activity={topic.data.activity}
     items={items}
+    captures={site.captures.filter(capture => capture.data.topics.includes(topic.id))}
     score={scoreOf(items.map(item => item.id), site.ratings)}
   />
 </Layout>

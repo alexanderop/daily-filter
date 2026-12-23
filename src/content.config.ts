@@ -1,10 +1,11 @@
 import { defineCollection } from "astro:content";
 import { glob } from "astro/loaders";
-import { conferenceSchema, editionSchema, itemSchema, personSchema, tasteLogSchema, topicSchema } from "./lib/schema";
+import { captureSchema, conferenceSchema, editionSchema, itemSchema, personSchema, tasteLogSchema, topicSchema } from "./lib/schema";
 
 const from = (dir: string) => glob({ base: `./content/${dir}`, pattern: "*.md" });
 
 export const collections = {
+  captures: defineCollection({ loader: from("captures"), schema: captureSchema }),
   editions: defineCollection({ loader: from("editions"), schema: editionSchema }),
   items: defineCollection({ loader: from("items"), schema: itemSchema }),
   people: defineCollection({ loader: from("people"), schema: personSchema }),

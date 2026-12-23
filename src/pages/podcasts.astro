@@ -11,7 +11,7 @@ const podcasts = (await loadMedia("podcast")).map(episode => ({
   thumbnail: podcastCover(episode.coverId ?? ""),
 }));
 ---
-<Layout title="Podcasts" description="Podcast episodes from all daily editions and Following." markdown={withBase("/podcasts.md")}>
+<Layout title="Podcasts" description="Podcast episodes from all daily editions, Following and collected links." markdown={withBase("/podcasts.md")}>
   <h1 class="page-title">Podcasts</h1>
   {podcasts.length ? (
     <MediaArchive kind="podcast" entries={podcasts} client:load />

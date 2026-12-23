@@ -74,8 +74,8 @@ const visible = computed(() => {
       </p>
       <p v-if="entry.brief" class="brief">{{ entry.brief }}</p>
       <div class="actions">
-        <PickActions :id="mediaSaveId(entry)" :title="entry.title" save-only />
-        <a :href="withBase(mediaPath(entry))"><span v-if="!entry.pickId">Following · </span><time :datetime="entry.date">{{ entry.dateLabel }}</time></a>
+        <PickActions v-if="!entry.captureId" :id="mediaSaveId(entry)" :title="entry.title" save-only />
+        <a :href="withBase(mediaPath(entry))"><span v-if="entry.captureId">Collected · </span><span v-else-if="!entry.pickId">Following · </span><time :datetime="entry.date">{{ entry.dateLabel }}</time></a>
       </div>
     </li>
   </ul>

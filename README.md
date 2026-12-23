@@ -40,6 +40,17 @@ published edition. The page warns after 06:00 Berlin if today's edition is
 missing and shows the source failures recorded by the agent. This is not a
 live scheduler connection.
 
+## Second brain / capture
+
+The Library is also a public searchable archive: collected resources and past
+Daily picks are indexed by title, source, author, tags and original summaries.
+A collected link is stored in `content/captures/` independently of daily
+editions. The same canonical link is shown once when it appears in both.
+The original daily edition stays unchanged. Use
+[the capture workflow](agent/CAPTURE.md) to add a verified public resource.
+Browser-local saves remain on this device; no private notes or personal
+reading history are published. Agents can read `/library.md`.
+
 ## How it runs
 
 1. `pnpm agent:collect` collects links, merges reposts, updates feed activity

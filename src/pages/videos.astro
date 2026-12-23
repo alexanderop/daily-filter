@@ -11,7 +11,7 @@ const videos = (await loadMedia("video")).map(video => ({
   thumbnail: thumbFor(video.pickId ?? video.coverId ?? ""),
 }));
 ---
-<Layout title="Videos" description="YouTube videos from all daily editions and Following." markdown={withBase("/videos.md")}>
+<Layout title="Videos" description="YouTube videos from all daily editions, Following and collected links." markdown={withBase("/videos.md")}>
   <h1 class="page-title">Videos</h1>
   {videos.length ? (
     <MediaArchive kind="video" entries={videos} client:load />

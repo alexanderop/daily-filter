@@ -6,20 +6,22 @@ no broken references). Exits 1 with a list of problems otherwise.
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { allEditionProblems, bookProblems, parseFeedback } from "@lib/rules";
-import { conferenceSchema, editionSchema, itemSchema, personSchema, tasteLogSchema, topicSchema, type Item, type MyPost } from "@lib/schema";
+import { captureProblems } from "@lib/knowledge";
+import { captureSchema, conferenceSchema, editionSchema, itemSchema, personSchema, tasteLogSchema, topicSchema, type Item, type MyPost } from "@lib/schema";
 import { z } from "zod";
 import { tryCatch } from "@utils/tryCatch";
 import { CONTENT_DIR, loadDir, type Loaded } from "./lib/content";
 
 export async function contentProblems(): Promise<string[]> {
-  const [editions, items, people, topics, tasteLog] = await Promise.all([
+  const [editions, items, people, topics, tasteLog, captures] = await Promise.all([
     loadDir("editions", editionSchema),
     loadDir("items", itemSchema),
     loadDir("people", personSchema),
     loadDir("topics", topicSchema),
     loadDir("taste-log", tasteLogSchema),
+    loadDir("captures", captureSchema),
   ]);
-  const problems = [editions, items, people, topics, tasteLog].flatMap(result => result.problems);
+  const problems = [editions, items, people, topics, tasteLog, captures].flatMap(result => result.problems);
   const follows = new Set([...people.entries, ...topics.entries].map(entry => entry.id));
   const topicIds = new Set(topics.entries.map(entry => entry.id));
   const itemData = new Map(items.entries.map(entry => [entry.id, entry.data]));
@@ -29,6 +31,7 @@ export async function contentProblems(): Promise<string[]> {
     if (id !== data.date) problems.push(`content/editions/${id}.md: file name must be its date (${data.date})`);
   }
   const peopleIds = new Set(people.entries.map(person => person.id));
+  problems.push(...captureProblems(captures.entries, peopleIds, topicIds));
   for (const { id, data } of items.entries) {
     problems.push(...bookProblems(data, peopleIds).map(problem => `items/${id}: ${problem}`));
   }
